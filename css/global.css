@@ -1,0 +1,114 @@
+/* Reset e Variáveis de Cor */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --primary: #e63946;        /* Vermelho Terracota do Logo */
+    --primary-hover: #d62828;  
+    --secondary: #2a9d8f;      /* Verde Acolhedor dos Botões */
+    --secondary-hover: #218376;
+    --accent: #f4a261;         /* Laranja Suave */
+    --bg-main: #f8f9fa;        /* Fundo Claro */
+    --bg-card: #ffffff;        /* Fundo dos Cards/Forms */
+    --text-main: #2b2d42;      /* Texto Principal */
+    --text-muted: #6c757d;     /* Texto Secundário */
+    --border-color: #e9ecef;   /* Bordas Suaves */
+    --radius: 8px;             /* Arredondamento Padrão */
+    --shadow: 0 4px 12px rgba(0, 0, 0, 0.05); /* Sombra Suave */
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.5;
+}
+
+/* Header Padrão */
+header {
+    background-color: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+    padding: 15px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    box-shadow: var(--shadow);
+}
+
+.logo {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Botões Globais */
+.btn {
+    padding: 10px 20px;
+    border-radius: var(--radius);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s ease;
+    display: inline-block;
+    text-align: center;
+}
+
+.btn-primary {
+    background-color: var(--secondary);
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: var(--secondary-hover);
+}
+
+.btn-outline {
+    background-color: transparent;
+    border: 1.5px solid var(--secondary);
+    color: var(--secondary);
+}
+
+.btn-outline:hover {
+    background-color: var(--secondary);
+    color: white;
+}
+
+/* Form e Inputs Globais */
+.form-group {
+    margin-bottom: 18px;
+}
+
+label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: var(--text-main);
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #ced4da;
+    border-radius: var(--radius);
+    font-size: 14px;
+    background-color: #fff;
+    color: var(--text-main);
+    transition: border-color 0.2s;
+}
+
+input:focus, select:focus, textarea:focus {
+    border-color: var(--secondary);
+    outline: none;
+}

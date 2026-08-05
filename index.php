@@ -85,10 +85,10 @@
 
         <div class="auth-buttons">
             <!-- Botão para acessar a aba de ONGs -->
-            <a href="ongs.html" class="btn btn-primary">🏠 ONGs</a>
+            <a href="ongs.php" class="btn btn-primary">🏠 ONGs</a>
             
             <button class="btn btn-outline" onclick="abrirLogin()">Login</button>
-            <a href="cadastro.html" class="btn btn-primary">Cadastrar</a>
+            <a href="cadastro.php" class="btn btn-primary">Cadastrar</a>
         </div>
     </header>
 
@@ -218,7 +218,7 @@
             </form>
 
             <div style="text-align: center; margin-top: 15px;">
-                <p style="font-size: 13px; color: var(--text-muted);">Ainda não tem conta? <a href="cadastro.html" style="color: var(--secondary); text-decoration: underline;">Cadastre-se aqui</a></p>
+                <p style="font-size: 13px; color: var(--text-muted);">Ainda não tem conta? <a href="cadastro.php" style="color: var(--secondary); text-decoration: underline;">Cadastre-se aqui</a></p>
             </div>
         </div>
     </div>

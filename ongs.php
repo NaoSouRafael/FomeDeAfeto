@@ -139,19 +139,19 @@
 
     <header>
         <!-- Clique no logo volta para o index -->
-        <a href="index.html" class="logo">🐾 Fome de Afeto</a>
+        <a href="index.php" class="logo">🐾 Fome de Afeto</a>
 
-        <form class="search-box" action="ongs.html" method="GET">
+        <form class="search-box" action="ongs.php" method="GET">
             <input type="text" name="busca" placeholder="Buscar por ONG, cidade ou projeto...">
             <button type="submit" class="btn btn-primary">🔎</button>
         </form>
 
         <div class="auth-buttons">
             <!-- BOTÃO CORRIGIDO: Redireciona de volta para a tela inicial de animais -->
-            <a href="index.html" class="btn btn-primary">🐾 Animais</a>
+            <a href="index.php" class="btn btn-primary">🐾 Animais</a>
             
             <button class="btn btn-outline" onclick="abrirLogin()">Login</button>
-            <a href="cadastro.html" class="btn btn-primary">Cadastrar</a>
+            <a href="cadastro.php" class="btn btn-primary">Cadastrar</a>
         </div>
     </header>
 
@@ -162,7 +162,7 @@
             
             <!-- Card ONG 1 -->
             <div class="ong-card">
-                <img src="fotos/ong_patas.jpg" alt="Logo da Patas Resgatadas" class="ong-img">
+                <img src="fotos/ong_patas.jpg" alt="Logo da Patas Resgatadas" class="PatasResgatadas.png">
                 <div class="ong-body">
                     <div class="ong-header">
                         <h2 class="ong-title">Patas Resgatadas</h2>
@@ -175,14 +175,14 @@
                     <p class="ong-desc">Atuamos no resgate, reabilitação e encaminhamento de animais abandonados para lares responsáveis há mais de 8 anos.</p>
                     <div class="ong-actions">
                         <a href="#" class="btn btn-primary" style="flex: 1; text-align: center;">Ajudar / Doar</a>
-                        <a href="index.html" class="btn btn-outline" style="flex: 1; text-align: center;">Ver Animais</a>
+                        <a href="index.php" class="btn btn-outline" style="flex: 1; text-align: center;">Ver Animais</a>
                     </div>
                 </div>
             </div>
 
             <!-- Card ONG 2 -->
             <div class="ong-card">
-                <img src="fotos/ong_amigo_fiel.jpg" alt="Logo do Instituto Amigo Fiel" class="ong-img">
+                <img src="fotos/ong_amigo_fiel.jpg" alt="Logo do Instituto Amigo Fiel" class="AmigoFiel.png">
                 <div class="ong-body">
                     <div class="ong-header">
                         <h2 class="ong-title">Instituto Amigo Fiel</h2>
@@ -202,7 +202,7 @@
 
             <!-- Card ONG 3 -->
             <div class="ong-card">
-                <img src="fotos/ong_sos_bichos.jpg" alt="Logo do SOS Bichos de Rua" class="ong-img">
+                <img src="fotos/ong_sos_bichos.jpg" alt="Logo do SOS Bichos de Rua" class="SOSBichosdeRua.png">
                 <div class="ong-body">
                     <div class="ong-header">
                         <h2 class="ong-title">SOS Bichos de Rua</h2>
@@ -222,7 +222,7 @@
 
             <!-- Card ONG 4 -->
             <div class="ong-card">
-                <img src="fotos/ong_anjo_quatro_patas.jpg" alt="Logo da Anjos de 4 Patas" class="ong-img">
+                <img src="fotos/ong_anjo_quatro_patas.jpg" alt="Logo da Anjos de 4 Patas" class="Anjosde4Patas.png">
                 <div class="ong-body">
                     <div class="ong-header">
                         <h2 class="ong-title">Anjos de 4 Patas</h2>
@@ -271,7 +271,7 @@
             </form>
 
             <div style="text-align: center; margin-top: 15px;">
-                <p style="font-size: 13px; color: var(--text-muted);">Ainda não tem conta? <a href="cadastro.html" style="color: var(--secondary); text-decoration: underline;">Cadastre-se aqui</a></p>
+                <p style="font-size: 13px; color: var(--text-muted);">Ainda não tem conta? <a href="cadastro.php" style="color: var(--secondary); text-decoration: underline;">Cadastre-se aqui</a></p>
             </div>
         </div>
     </div>

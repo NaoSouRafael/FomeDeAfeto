@@ -115,7 +115,7 @@
 <body>
 
     <header>
-        <a href="index.html" class="logo">🐾 Fome de Afeto</a>
+        <a href="index.php" class="logo">🐾 Fome de Afeto</a>
         <div>
             <a href="painel_ong.php" class="btn btn-outline">Voltar ao Painel</a>
         </div>

@@ -70,9 +70,9 @@
 <body>
 
     <header>
-        <a href="index.html" class="logo">🐾 Fome de Afeto</a>
+        <a href="index.php" class="logo">🐾 Fome de Afeto</a>
         <div>
-            <a href="index.html" class="btn btn-outline">Voltar para a Home</a>
+            <a href="index.php" class="btn btn-outline">Voltar para a Home</a>
         </div>
     </header>
 
@@ -201,7 +201,7 @@
             <!-- Botão de Login Alternativo -->
             <div class="area-login-existente">
                 <p>Já tem uma conta?</p>
-                <a href="index.html" class="btn btn-outline" style="width: 100%;">Já tenho uma conta, faça o login</a>
+                <a href="index.php" class="btn btn-outline" style="width: 100%;">Já tenho uma conta, faça o login</a>
             </div>
 
         </form>
@@ -233,7 +233,7 @@
             .then(res => res.json())
             .then(data => {
                 if(data.sucesso) {
-                    window.location.href = 'index.html';
+                    window.location.href = 'index.php';
                 } else {
                     alert('Erro no cadastro via Google: ' + data.mensagem);
                 }

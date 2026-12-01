@@ -50,7 +50,6 @@ function extrairListaFotos($raw_foto) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Patas Conectadas</title>
-    <link rel="icon" type="image/png" href="fotos/logoSite.png">
     <link rel="stylesheet" href="css/global.css">
 
     <style>
@@ -108,7 +107,6 @@ function extrairListaFotos($raw_foto) {
             display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
         }
 
-        /* Modais Gerais */
         .modal {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background-color: rgba(0,0,0,0.65); justify-content: center; align-items: center;
@@ -120,7 +118,6 @@ function extrairListaFotos($raw_foto) {
         }
         .close-btn { position: absolute; top: 14px; right: 18px; cursor: pointer; font-size: 26px; color: var(--text-muted); line-height: 1; z-index: 10; }
 
-        /* Modal Completo de Detalhes do Animal */
         .modal-pet-details {
             max-width: 860px;
             max-height: 92vh;
@@ -238,7 +235,6 @@ function extrairListaFotos($raw_foto) {
 
     <div class="container">
 
-        <!-- Banner Acolhedor -->
         <div class="hero-banner">
             <div>
                 <h1>Adote um amigo, mude duas vidas 🐾</h1>
@@ -252,7 +248,6 @@ function extrairListaFotos($raw_foto) {
             </div>
         </div>
 
-        <!-- Filtros Rápidos -->
         <div class="filter-pills">
             <a href="index.php" class="filter-pill <?= $busca === '' ? 'active' : '' ?>">🐾 Todos</a>
             <a href="index.php?busca=cachorro" class="filter-pill <?= strtolower($busca) === 'cachorro' ? 'active' : '' ?>">🐶 Cachorros</a>
@@ -379,7 +374,6 @@ function extrairListaFotos($raw_foto) {
         </div>
     </div>
 
-    <!-- Modal Detalhes Completos do Pet + Botão Direto de Chat -->
     <div id="modalDetalhesPet" class="modal">
         <div class="modal-content modal-pet-details">
             <span class="close-btn" onclick="fecharDetalhesPet()">&times;</span>
@@ -428,7 +422,6 @@ function extrairListaFotos($raw_foto) {
         </div>
     </div>
 
-    <!-- Modal Login -->
     <div id="modalLogin" class="modal">
         <div class="modal-content">
             <span class="close-btn" onclick="fecharLogin()">&times;</span>
@@ -452,7 +445,6 @@ function extrairListaFotos($raw_foto) {
         </div>
     </div>
 
-    <!-- Botão Flutuante -->
     <?php if ($usuario_logado): ?>
         <a href="cadastroAnimais.html" class="fab-add-pet" title="Cadastrar novo animal para adoção">
             <span class="fab-icon">+</span>
@@ -463,6 +455,7 @@ function extrairListaFotos($raw_foto) {
     <footer>
         <p><strong>🐾 Patas Conectadas</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
         <p style="margin-top: 4px; font-size: 12px;">Adotar é um ato de amor e responsabilidade.</p>
+        <?php include 'includes/modal_relato.php'; ?>
     </footer>
 
     <script>
@@ -513,7 +506,6 @@ function extrairListaFotos($raw_foto) {
                 linkOng.style.display = 'none';
             }
 
-            // Controle dos botões do chat no modal
             const btnChat = document.getElementById('detalhe-btn-chat');
             const btnChatLogin = document.getElementById('detalhe-btn-chat-login');
             const donoId = parseInt(pet.cadastrado_por) || 0;

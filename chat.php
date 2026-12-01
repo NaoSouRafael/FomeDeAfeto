@@ -17,7 +17,6 @@ function primeiraFoto($raw) {
     return $raw;
 }
 
-// Carrega todas as conversas existentes do usuário
 $sqlConversas = "
     SELECT 
         m.animal_id,
@@ -46,7 +45,6 @@ $stmtConv->execute([
 ]);
 $conversas = $stmtConv->fetchAll();
 
-// Se o usuário clicou em "Conversar" na ficha de um animal mas ainda não enviou a 1ª mensagem
 $info_nova_conversa = null;
 if ($animal_ativo > 0 && $contato_ativo > 0 && $contato_ativo !== $usuario_id) {
     $ja_existe = false;
@@ -82,7 +80,6 @@ if ($animal_ativo > 0 && $contato_ativo > 0 && $contato_ativo !== $usuario_id) {
         }
     }
 } elseif (!empty($conversas) && ($animal_ativo === 0 || $contato_ativo === 0)) {
-    // Abre automaticamente a conversa mais recente se houver
     $animal_ativo  = (int)$conversas[0]['animal_id'];
     $contato_ativo = (int)$conversas[0]['contato_id'];
     $info_nova_conversa = $conversas[0];
@@ -118,7 +115,6 @@ if ($animal_ativo > 0 && $contato_ativo > 0 && $contato_ativo !== $usuario_id) {
             overflow: hidden;
         }
 
-        /* Lista lateral de conversas */
         .chat-sidebar {
             border-right: 1px solid var(--border-color);
             display: flex;
@@ -134,10 +130,7 @@ if ($animal_ativo > 0 && $contato_ativo > 0 && $contato_ativo !== $usuario_id) {
             color: var(--primary);
         }
 
-        .chat-list {
-            overflow-y: auto;
-            flex: 1;
-        }
+        .chat-list { overflow-y: auto; flex: 1; }
 
         .chat-item {
             display: flex;
@@ -150,14 +143,8 @@ if ($animal_ativo > 0 && $contato_ativo > 0 && $contato_ativo !== $usuario_id) {
             transition: background 0.15s;
         }
 
-        .chat-item:hover {
-            background: #F3EFE6;
-        }
-
-        .chat-item.active {
-            background: #E8F5E9;
-            border-left: 4px solid var(--primary);
-        }
+        .chat-item:hover { background: #F3EFE6; }
+        .chat-item.active { background: #E8F5E9; border-left: 4px solid var(--primary); }
 
         .chat-item-img {
             width: 48px;
@@ -168,43 +155,22 @@ if ($animal_ativo > 0 && $contato_ativo > 0 && $contato_ativo !== $usuario_id) {
             flex-shrink: 0;
         }
 
-        .chat-item-info {
-            flex: 1;
-            min-width: 0;
-        }
-
+        .chat-item-info { flex: 1; min-width: 0; }
         .chat-item-title {
-            font-weight: 800;
-            font-size: 14px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            font-weight: 800; font-size: 14px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-
         .chat-item-sub {
-            font-size: 12px;
-            color: var(--text-muted);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            font-size: 12px; color: var(--text-muted);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
         .badge-unread {
-            background: var(--accent);
-            color: #fff;
-            font-size: 11px;
-            font-weight: 800;
-            padding: 2px 8px;
-            border-radius: 20px;
+            background: var(--accent); color: #fff; font-size: 11px;
+            font-weight: 800; padding: 2px 8px; border-radius: 20px;
         }
 
-        /* Área principal da conversa */
-        .chat-main {
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-            background: #FFFFFF;
-        }
+        .chat-main { display: flex; flex-direction: column; height: 100%; background: #FFFFFF; }
 
         .chat-main-header {
             padding: 14px 22px;
@@ -266,16 +232,8 @@ if ($animal_ativo > 0 && $contato_ativo > 0 && $contato_ativo !== $usuario_id) {
             background: #FFFFFF;
         }
 
-        .chat-input-bar input {
-            flex: 1;
-            border-radius: 25px;
-            padding: 12px 18px;
-        }
-
-        .chat-input-bar button {
-            border-radius: 25px;
-            padding: 0 24px;
-        }
+        .chat-input-bar input { flex: 1; border-radius: 25px; padding: 12px 18px; }
+        .chat-input-bar button { border-radius: 25px; padding: 0 24px; }
 
         .empty-chat {
             flex: 1;
@@ -289,18 +247,9 @@ if ($animal_ativo > 0 && $contato_ativo > 0 && $contato_ativo !== $usuario_id) {
         }
 
         @media (max-width: 760px) {
-            .chat-wrapper {
-                grid-template-columns: 1fr;
-                height: auto;
-            }
-            .chat-sidebar {
-                max-height: 240px;
-                border-right: none;
-                border-bottom: 1px solid var(--border-color);
-            }
-            .chat-main {
-                height: 60vh;
-            }
+            .chat-wrapper { grid-template-columns: 1fr; height: auto; }
+            .chat-sidebar { max-height: 240px; border-right: none; border-bottom: 1px solid var(--border-color); }
+            .chat-main { height: 60vh; }
         }
     </style>
 </head>
@@ -315,7 +264,6 @@ if ($animal_ativo > 0 && $contato_ativo > 0 && $contato_ativo !== $usuario_id) {
     </header>
 
     <div class="chat-wrapper">
-        <!-- Lista de Conversas -->
         <div class="chat-sidebar">
             <div class="chat-sidebar-header">💬 Conversas de Adoção</div>
             <div class="chat-list">
@@ -336,13 +284,12 @@ if ($animal_ativo > 0 && $contato_ativo > 0 && $contato_ativo !== $usuario_id) {
                 <?php else: ?>
                     <div style="padding: 25px; text-align: center; color: var(--text-muted); font-size: 13px;">
                         Você ainda não iniciou nenhuma conversa.<br><br>
-                        Abra a ficha de um pet na página inicial e clique em <strong>"Conversar sobre Adoção"</strong>!
+                        Abra a ficha de um pet na página inicial e clique em <strong>"Mandar Mensagem (Adotar)"</strong>!
                     </div>
                 <?php endif; ?>
             </div>
         </div>
 
-        <!-- Janela do Chat -->
         <div class="chat-main">
             <?php if ($info_nova_conversa): ?>
                 <div class="chat-main-header">
@@ -373,7 +320,7 @@ if ($animal_ativo > 0 && $contato_ativo > 0 && $contato_ativo !== $usuario_id) {
                     <div style="font-size: 48px; margin-bottom: 10px;">🐾💬</div>
                     <h3 style="color: var(--text-main); margin-bottom: 6px;">Nenhuma conversa selecionada</h3>
                     <p style="font-size: 14px; max-width: 360px;">
-                        Escolha um animal na vitrine e clique em <strong>"Conversar sobre Adoção"</strong> para tirar dúvidas e combinar a adoção com o responsável.
+                        Escolha um animal na vitrine e clique em <strong>"Mandar Mensagem (Adotar)"</strong> para tirar dúvidas e combinar a adoção com o responsável.
                     </p>
                 </div>
             <?php endif; ?>
@@ -382,6 +329,7 @@ if ($animal_ativo > 0 && $contato_ativo > 0 && $contato_ativo !== $usuario_id) {
 
     <footer>
         <p><strong>🐾 Patas Conectadas</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
+        <?php include 'includes/modal_relato.php'; ?>
     </footer>
 
     <?php if ($info_nova_conversa): ?>

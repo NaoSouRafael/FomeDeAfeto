@@ -1,5 +1,7 @@
 <?php
 $nao_lidas_total = 0;
+$relatos_pendentes = 0;
+
 if (!empty($_SESSION['usuario_id']) && isset($pdo)) {
     if (!isset($_SESSION['usuario_foto'])) {
         $stmtFoto = $pdo->prepare("SELECT foto_url FROM usuarios WHERE id = :id LIMIT 1");
@@ -14,6 +16,15 @@ if (!empty($_SESSION['usuario_id']) && isset($pdo)) {
         $nao_lidas_total = (int)$stmtMsg->fetchColumn();
     } catch (PDOException $e) {
         $nao_lidas_total = 0;
+    }
+
+    if (($_SESSION['usuario_tipo'] ?? '') === 'adm') {
+        try {
+            $stmtRel = $pdo->query("SELECT COUNT(*) FROM relatos WHERE status = 'pendente'");
+            $relatos_pendentes = (int)$stmtRel->fetchColumn();
+        } catch (PDOException $e) {
+            $relatos_pendentes = 0;
+        }
     }
 }
 
@@ -34,7 +45,14 @@ $foto_sessao = $_SESSION['usuario_foto'] ?? '';
 <a href="chat.php" class="btn btn-outline">💬 Conversas</a>
 
 <?php if ($tipo_sessao === 'adm'): ?>
-    <a href="admin.php" class="btn btn-primary" style="background-color: #c2185b; border-color: #c2185b;">⚙️ Painel ADM</a>
+    <a href="admin.php" class="btn btn-primary" style="background-color: #c2185b; border-color: #c2185b; position: relative;">
+        ⚙️ Painel ADM
+        <?php if ($relatos_pendentes > 0): ?>
+            <span title="<?= $relatos_pendentes ?> relato(s) pendente(s)" style="background: #ffeb3b; color: #b71c1c; font-size: 11px; font-weight: 900; padding: 1px 7px; border-radius: 12px; margin-left: 5px;">
+                🚨 <?= $relatos_pendentes ?>
+            </span>
+        <?php endif; ?>
+    </a>
 <?php endif; ?>
 
 <div class="user-menu-wrapper">
@@ -73,7 +91,6 @@ $foto_sessao = $_SESSION['usuario_foto'] ?? '';
         }
     });
 
-    // Atualiza o sino de notificação automaticamente a cada 5 segundos
     setInterval(async function() {
         try {
             const resp = await fetch('api_chat.php?acao=notificacoes');

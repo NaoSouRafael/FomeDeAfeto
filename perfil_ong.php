@@ -45,8 +45,7 @@ function extrairListaFotos($raw_foto) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Patas Conectadas</title>
-    <link rel="icon" type="image/png" href="fotos/logoSite.png">
+    <title><?= htmlspecialchars($ong['nome']) ?> - Patas Conectadas</title>
     <link rel="stylesheet" href="css/global.css">
     <style>
         .container { max-width: 1120px; width: 100%; margin: 32px auto; padding: 0 20px; }
@@ -144,7 +143,6 @@ function extrairListaFotos($raw_foto) {
             display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
         }
 
-        /* Modal Detalhes */
         .modal {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background-color: rgba(0,0,0,0.65); justify-content: center; align-items: center;
@@ -275,6 +273,7 @@ function extrairListaFotos($raw_foto) {
                         $foto_principal = $lista_fotos[0];
 
                         $dados_pet_json = htmlspecialchars(json_encode([
+                            'id'                     => (int)$pet['id'],
                             'nome'                   => $pet['nome'],
                             'especie'                => $pet['especie'],
                             'raca'                   => $pet['raca'] ?: 'SRD (Sem Raça Definida)',
@@ -317,9 +316,24 @@ function extrairListaFotos($raw_foto) {
                                 <?php endif; ?>
                             </div>
                             <p class="animal-desc"><?= nl2br(htmlspecialchars($pet['descricao'])) ?></p>
-                            <button type="button" class="btn btn-accent" style="width: 100%;">
-                                Ver Ficha Completa & Fotos
-                            </button>
+
+                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                <button type="button" class="btn btn-outline" style="width: 100%;">
+                                    Ver Ficha Completa & Fotos
+                                </button>
+
+                                <?php if (!$eh_dona_ong): ?>
+                                    <?php if ($usuario_id > 0): ?>
+                                        <a href="chat.php?animal_id=<?= $pet['id'] ?>&contato_id=<?= $ong_id ?>" onclick="event.stopPropagation();" class="btn btn-accent" style="width: 100%;">
+                                            💬 Mandar Mensagem (Adotar)
+                                        </a>
+                                    <?php else: ?>
+                                        <a href="index.php" onclick="event.stopPropagation();" class="btn btn-accent" style="width: 100%;">
+                                            💬 Entre para Conversar
+                                        </a>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+                            </div>
 
                             <?php if ($eh_dona_ong || $tipo_usuario === 'adm'): ?>
                                 <div onclick="event.stopPropagation();" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 6px;">
@@ -357,7 +371,6 @@ function extrairListaFotos($raw_foto) {
         </div>
     </div>
 
-    <!-- Modal Detalhes Completos do Pet + Foto em Resolução Original -->
     <div id="modalDetalhesPet" class="modal">
         <div class="modal-content">
             <span class="close-btn" onclick="fecharDetalhesPet()">&times;</span>
@@ -395,6 +408,10 @@ function extrairListaFotos($raw_foto) {
                 <p><strong>ONG Responsável:</strong> <span id="detalhe-responsavel"></span></p>
                 <p><strong>Telefone / WhatsApp:</strong> <span id="detalhe-telefone"></span></p>
                 <p><strong>E-mail:</strong> <span id="detalhe-email"></span></p>
+
+                <a id="detalhe-btn-chat" href="#" class="btn btn-accent" style="margin-top: 12px; width: 100%; display: none; font-size: 15px; padding: 12px;">
+                    💬 Conversar no Chat sobre este Animal
+                </a>
             </div>
         </div>
     </div>
@@ -409,9 +426,13 @@ function extrairListaFotos($raw_foto) {
     <footer>
         <p><strong>🐾 Patas Conectadas</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
         <p style="margin-top: 4px; font-size: 12px;">Adotar é um ato de amor e responsabilidade.</p>
+        <?php include 'includes/modal_relato.php'; ?>
     </footer>
 
     <script>
+        const meuUsuarioId = <?= (int)$usuario_id ?>;
+        const donoOngId    = <?= (int)$ong_id ?>;
+
         const mapTextos = {
             cachorro: 'Cachorro', gato: 'Gato', outro: 'Outro',
             macho: 'Macho', femea: 'Fêmea',
@@ -428,16 +449,6 @@ function extrairListaFotos($raw_foto) {
             document.getElementById('detalhe-idade').textContent = mapTextos[pet.idade_aproximada] || pet.idade_aproximada || 'Não informada';
             document.getElementById('detalhe-cor').textContent = pet.cor;
             document.getElementById('detalhe-descricao').textContent = pet.descricao;
-
-            const btnChat = document.getElementById('detalhe-btn-chat');
-            const meuUsuarioId = <?= $usuario_id ?>;
-            const donoOngId = <?= $ong_id ?>;
-            if (donoOngId !== meuUsuarioId) {
-                btnChat.href = `chat.php?animal_id=${pet.id}&contato_id=${donoOngId}`;
-                btnChat.style.display = 'inline-flex';
-            } else {
-                btnChat.style.display = 'none';
-            }
 
             const saudeContainer = document.getElementById('detalhe-saude');
             saudeContainer.innerHTML = `
@@ -458,6 +469,15 @@ function extrairListaFotos($raw_foto) {
             document.getElementById('detalhe-responsavel').textContent = pet.responsavel;
             document.getElementById('detalhe-telefone').textContent = pet.telefone;
             document.getElementById('detalhe-email').textContent = pet.email;
+
+            const btnChat = document.getElementById('detalhe-btn-chat');
+            if (meuUsuarioId > 0 && donoOngId !== meuUsuarioId) {
+                btnChat.href = `chat.php?animal_id=${pet.id}&contato_id=${donoOngId}`;
+                btnChat.textContent = `💬 Conversar no Chat sobre ${pet.nome}`;
+                btnChat.style.display = 'inline-flex';
+            } else {
+                btnChat.style.display = 'none';
+            }
 
             const mainPhoto = document.getElementById('detalhe-foto-principal');
             const thumbsContainer = document.getElementById('detalhe-thumbs');

@@ -2,148 +2,166 @@
 session_start();
 require_once 'banco/conexao.php';
 
-// Bloqueia acesso de quem não está logado ou não é ADM
-if (!isset($_SESSION['usuario_id']) || ($_SESSION['usuario_tipo'] ?? '') !== 'adm') {
-    echo "<script>
-            alert('Acesso restrito! Apenas administradores podem acessar esta área.');
-            window.location.href = 'index.php';
-          </script>";
+$usuario_id   = isset($_SESSION['usuario_id']) ? (int)$_SESSION['usuario_id'] : 0;
+$usuario_tipo = $_SESSION['usuario_tipo'] ?? '';
+
+if ($usuario_id <= 0 || $usuario_tipo !== 'adm') {
+    echo "<script>alert('Acesso restrito aos administradores.'); window.location.href = 'index.php';</script>";
     exit;
 }
 
-// Ações de moderação (Excluir Animal, Atualizar Status, Excluir Usuário)
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $acao = $_POST['acao'] ?? '';
-
-    if ($acao === 'excluir_animal' && !empty($_POST['animal_id'])) {
-        $stmt = $pdo->prepare("DELETE FROM animais WHERE id = :id");
-        $stmt->execute([':id' => (int)$_POST['animal_id']]);
-        $msg = "Animal removido da plataforma.";
-    } elseif ($acao === 'status_animal' && !empty($_POST['animal_id']) && !empty($_POST['novo_status'])) {
-        $status_validos = ['disponivel', 'adotado', 'em_processo'];
-        if (in_array($_POST['novo_status'], $status_validos)) {
-            $stmt = $pdo->prepare("UPDATE animais SET status = :status WHERE id = :id");
-            $stmt->execute([
-                ':status' => $_POST['novo_status'],
-                ':id'     => (int)$_POST['animal_id']
-            ]);
-            $msg = "Status do animal atualizado!";
-        }
-    } elseif ($acao === 'excluir_usuario' && !empty($_POST['usuario_id'])) {
-        $id_alvo = (int)$_POST['usuario_id'];
-        if ($id_alvo !== (int)$_SESSION['usuario_id']) {
-            $stmt = $pdo->prepare("DELETE FROM usuarios WHERE id = :id");
-            $stmt->execute([':id' => $id_alvo]);
-            $msg = "Usuário/ONG removido com sucesso.";
-        } else {
-            $msg = "Você não pode excluir sua própria conta de administrador por aqui.";
-        }
+// Ações nos relatos de problemas
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['acao_relato'], $_POST['relato_id'])) {
+    $relato_id = (int)$_POST['relato_id'];
+    if ($_POST['acao_relato'] === 'resolver') {
+        $pdo->prepare("UPDATE relatos SET status = 'resolvido' WHERE id = :id")->execute([':id' => $relato_id]);
+    } elseif ($_POST['acao_relato'] === 'excluir') {
+        $pdo->prepare("DELETE FROM relatos WHERE id = :id")->execute([':id' => $relato_id]);
     }
-
-    if (!empty($msg)) {
-        echo "<script>alert('$msg'); window.location.href = 'admin.php';</script>";
-        exit;
-    }
+    header('Location: admin.php');
+    exit;
 }
 
-// Busca dados para o painel
-$animais  = $pdo->query("SELECT a.*, u.nome AS responsavel FROM animais a LEFT JOIN usuarios u ON a.cadastrado_por = u.id ORDER BY a.criado_em DESC")->fetchAll();
-$usuarios = $pdo->query("SELECT id, nome, email, telefone, tipo, cnpj, criado_em FROM usuarios ORDER BY criado_em DESC")->fetchAll();
+// Ação para excluir usuário
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['excluir_usuario_id'])) {
+    $alvo_id = (int)$_POST['excluir_usuario_id'];
+    if ($alvo_id > 0 && $alvo_id !== $usuario_id) {
+        $pdo->prepare("DELETE FROM usuarios WHERE id = :id")->execute([':id' => $alvo_id]);
+    }
+    header('Location: admin.php');
+    exit;
+}
 
-$total_disponiveis = count(array_filter($animais, fn($a) => $a['status'] === 'disponivel'));
-$total_adotados    = count(array_filter($animais, fn($a) => $a['status'] === 'adotado'));
-$total_ongs        = count(array_filter($usuarios, fn($u) => $u['tipo'] === 'ong'));
+$relatos = [];
+try {
+    $relatos = $pdo->query("SELECT * FROM relatos ORDER BY FIELD(status, 'pendente', 'resolvido'), criado_em DESC")->fetchAll();
+} catch (PDOException $e) {
+    $relatos = [];
+}
+
+$usuarios = $pdo->query("SELECT id, nome, email, telefone, tipo FROM usuarios ORDER BY id DESC")->fetchAll();
+$animais  = $pdo->query("SELECT a.id, a.nome, a.especie, a.porte, a.status, u.nome AS dono FROM animais a LEFT JOIN usuarios u ON a.cadastrado_por = u.id ORDER BY a.id DESC")->fetchAll();
+
+$total_pendentes = count(array_filter($relatos, fn($r) => $r['status'] === 'pendente'));
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Patas Conectadas</title>
-    <link rel="icon" type="image/png" href="fotos/logoSite.png">
+    <title>Painel Administrativo - Patas Conectadas</title>
     <link rel="stylesheet" href="css/global.css">
     <style>
-        .admin-container { max-width: 1150px; margin: 35px auto; padding: 0 20px; }
-        .stats-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 18px; margin-bottom: 35px;
+        .admin-container { max-width: 1120px; width: 94%; margin: 32px auto; }
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 16px;
+            margin-bottom: 30px;
         }
         .stat-card {
-            background: var(--bg-card, #fff); padding: 20px; border-radius: var(--radius, 8px);
-            border: 1px solid var(--border-color, #e0e0e0); box-shadow: var(--shadow);
-            text-align: center;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow);
         }
-        .stat-number { font-size: 28px; font-weight: 700; color: var(--primary, #2e7d32); }
-        .stat-label { font-size: 13px; color: var(--text-muted, #666); margin-top: 4px; }
-
-        .admin-section {
-            background: var(--bg-card, #fff); padding: 24px; border-radius: var(--radius, 8px);
-            border: 1px solid var(--border-color, #e0e0e0); box-shadow: var(--shadow);
-            margin-bottom: 35px; overflow-x: auto;
+        .stat-card strong { display: block; font-size: 28px; color: var(--primary); margin-top: 4px; }
+        .admin-table-wrapper {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            overflow-x: auto;
+            box-shadow: var(--shadow);
+            margin-bottom: 35px;
         }
-        .admin-section h2 { margin-bottom: 18px; font-size: 20px; color: var(--text-main); }
-
         table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #eee; }
-        th { background-color: #f8f9fa; font-weight: 600; color: #333; }
-
-        .badge {
-            padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
-            text-transform: uppercase;
+        th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background: var(--bg-body); font-weight: 800; color: var(--text-main); }
+        .badge-status {
+            font-size: 11px; font-weight: 800; padding: 3px 10px;
+            border-radius: 20px; text-transform: uppercase;
         }
-        .badge-disponivel { background: #e8f5e9; color: #2e7d32; }
-        .badge-adotado { background: #e3f2fd; color: #1565c0; }
-        .badge-em_processo { background: #fff3e0; color: #ef6c00; }
-        .badge-adm { background: #fce4ec; color: #c2185b; }
-        .badge-ong { background: #e8f5e9; color: #2e7d32; }
-        .badge-comum { background: #f1f3f5; color: #495057; }
-
-        .btn-danger {
-            background-color: #d32f2f; color: #fff; border: none; padding: 6px 12px;
-            border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
-        }
-        .btn-danger:hover { background-color: #b71c1c; }
-
-        .select-status { padding: 5px 8px; border-radius: 6px; border: 1px solid #ccc; font-size: 12px; }
     </style>
 </head>
 <body>
 
     <header>
-        <a href="index.php" class="logo">🐾 Patas Conectadas — ADM</a>
+        <a href="index.php" class="logo">🐾 Patas Conectadas</a>
         <div style="display: flex; gap: 10px; align-items: center;">
-            <a href="index.php" class="btn btn-outline">Ver Site</a>
-            <a href="cadastroAnimais.html" class="btn btn-primary">+ Cadastrar Pet</a>
-            <a href="logout.php" class="btn btn-outline" style="color: #d32f2f; border-color: #d32f2f;">Sair</a>
+            <a href="index.php" class="btn btn-outline">← Voltar ao Site</a>
+            <?php include 'includes/header_usuario.php'; ?>
         </div>
     </header>
 
     <div class="admin-container">
-        <h1 style="margin-bottom: 25px; font-size: 26px;">Painel de Gestão da Plataforma</h1>
+        <h1 style="font-size: 28px; font-weight: 800; color: #c2185b; margin-bottom: 6px;">⚙️ Painel Administrativo</h1>
+        <p style="color: var(--text-muted); margin-bottom: 24px;">Gerencie relatos de problemas, anúncios de animais e contas cadastradas.</p>
 
-        <!-- Resumo Numérico -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-number"><?= $total_disponiveis ?></div>
-                <div class="stat-label">Pets Disponíveis</div>
+        <div class="stats-row">
+            <div class="stat-card" style="<?= $total_pendentes > 0 ? 'border-color: #ef5350; background: #fff8f8;' : '' ?>">
+                <span>🚨 Relatos Pendentes</span>
+                <strong style="color: #d32f2f;"><?= $total_pendentes ?></strong>
             </div>
             <div class="stat-card">
-                <div class="stat-number"><?= $total_adotados ?></div>
-                <div class="stat-label">Pets Adotados</div>
+                <span>🐾 Total de Animais</span>
+                <strong><?= count($animais) ?></strong>
             </div>
             <div class="stat-card">
-                <div class="stat-number"><?= $total_ongs ?></div>
-                <div class="stat-label">ONGs Parceiras</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number"><?= count($usuarios) ?></div>
-                <div class="stat-label">Total de Contas</div>
+                <span>👥 Total de Usuários / ONGs</span>
+                <strong><?= count($usuarios) ?></strong>
             </div>
         </div>
 
-        <!-- Gerenciamento de Animais -->
-        <div class="admin-section">
-            <h2>Gerenciar Animais Cadastrados</h2>
+        <!-- RELATOS DE PROBLEMAS E DENÚNCIAS -->
+        <h2 style="margin-bottom: 14px; color: #c2185b; font-size: 21px;">
+            🚨 Relatos de Problemas e Denúncias (<?= $total_pendentes ?> pendentes)
+        </h2>
+
+        <?php if (!empty($relatos)): ?>
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 36px;">
+                <?php foreach ($relatos as $rel): ?>
+                    <div style="background: var(--bg-card); border: 1.5px solid <?= $rel['status'] === 'pendente' ? '#ef5350' : 'var(--border-color)' ?>; border-radius: 14px; padding: 18px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; box-shadow: var(--shadow);">
+                        <div style="flex: 1; min-width: 250px;">
+                            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
+                                <span class="badge-status" style="background: <?= $rel['status'] === 'pendente' ? '#ffebee' : '#e8f5e9' ?>; color: <?= $rel['status'] === 'pendente' ? '#c62828' : '#2e7d32' ?>;">
+                                    <?= $rel['status'] === 'pendente' ? '🚨 Pendente' : '✔ Resolvido' ?>
+                                </span>
+                                <strong style="font-size: 15px;"><?= htmlspecialchars($rel['tipo_problema']) ?></strong>
+                                <span style="font-size: 12px; color: var(--text-muted);">• <?= date('d/m/Y H:i', strtotime($rel['criado_em'])) ?></span>
+                            </div>
+                            <p style="font-size: 14px; margin-bottom: 8px; white-space: pre-line; line-height: 1.5;"><?= htmlspecialchars($rel['descricao']) ?></p>
+                            <small style="color: var(--text-muted);">
+                                Enviado por: <strong><?= htmlspecialchars($rel['nome_contato'] ?? 'Visitante') ?></strong> | Página: <code><?= htmlspecialchars($rel['pagina_origem']) ?></code>
+                            </small>
+                        </div>
+
+                        <div style="display: flex; gap: 8px;">
+                            <?php if ($rel['status'] === 'pendente'): ?>
+                                <form method="POST" style="margin: 0;">
+                                    <input type="hidden" name="relato_id" value="<?= $rel['id'] ?>">
+                                    <input type="hidden" name="acao_relato" value="resolver">
+                                    <button type="submit" class="btn btn-primary" style="font-size: 12px; padding: 8px 14px;">✔ Marcar Resolvido</button>
+                                </form>
+                            <?php endif; ?>
+                            <form method="POST" style="margin: 0;" onsubmit="return confirm('Excluir este relato permanentemente?');">
+                                <input type="hidden" name="relato_id" value="<?= $rel['id'] ?>">
+                                <input type="hidden" name="acao_relato" value="excluir">
+                                <button type="submit" class="btn btn-outline" style="font-size: 12px; padding: 8px 12px; color: #d32f2f; border-color: #d32f2f;">🗑️</button>
+                            </form>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <div style="background: var(--bg-card); padding: 22px; border-radius: 14px; border: 1px solid var(--border-color); color: var(--text-muted); margin-bottom: 35px;">
+                Nenhum problema relatado até o momento.
+            </div>
+        <?php endif; ?>
+
+        <!-- ANIMAIS CADASTRADOS -->
+        <h2 style="margin-bottom: 14px; color: var(--primary); font-size: 21px;">🐾 Animais Cadastrados</h2>
+        <div class="admin-table-wrapper">
             <table>
                 <thead>
                     <tr>
@@ -156,42 +174,34 @@ $total_ongs        = count(array_filter($usuarios, fn($u) => $u['tipo'] === 'ong
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($animais as $pet): ?>
+                    <?php foreach ($animais as $a): ?>
                         <tr>
-                            <td>#<?= $pet['id'] ?></td>
-                            <td><strong><?= htmlspecialchars($pet['nome']) ?></strong></td>
-                            <td><?= htmlspecialchars($pet['especie']) ?> (<?= htmlspecialchars($pet['porte']) ?>)</td>
-                            <td><?= htmlspecialchars($pet['responsavel'] ?? 'Não vinculado') ?></td>
+                            <td>#<?= $a['id'] ?></td>
+                            <td><strong><?= htmlspecialchars($a['nome']) ?></strong></td>
+                            <td style="text-transform: capitalize;"><?= htmlspecialchars($a['especie']) ?> • <?= htmlspecialchars($a['porte']) ?></td>
+                            <td><?= htmlspecialchars($a['dono'] ?? 'Não informado') ?></td>
                             <td>
-                                <form method="POST" style="display: inline;">
-                                    <input type="hidden" name="acao" value="status_animal">
-                                    <input type="hidden" name="animal_id" value="<?= $pet['id'] ?>">
-                                    <select name="novo_status" class="select-status" onchange="this.form.submit()">
-                                        <option value="disponivel" <?= $pet['status'] === 'disponivel' ? 'selected' : '' ?>>Disponível</option>
-                                        <option value="em_processo" <?= $pet['status'] === 'em_processo' ? 'selected' : '' ?>>Em Processo</option>
-                                        <option value="adotado" <?= $pet['status'] === 'adotado' ? 'selected' : '' ?>>Adotado</option>
-                                    </select>
-                                </form>
+                                <span class="badge-status" style="background: <?= $a['status'] === 'adotado' ? '#e3f2fd' : '#e8f5e9' ?>; color: <?= $a['status'] === 'adotado' ? '#1565c0' : '#2e7d32' ?>;">
+                                    <?= htmlspecialchars($a['status']) ?>
+                                </span>
                             </td>
-                            <td>
-                                <form method="POST" onsubmit="return confirm('Tem certeza que deseja excluir este animal?');" style="display: inline;">
-                                    <input type="hidden" name="acao" value="excluir_animal">
-                                    <input type="hidden" name="animal_id" value="<?= $pet['id'] ?>">
-                                    <button type="submit" class="btn-danger">Excluir</button>
+                            <td style="display: flex; gap: 6px;">
+                                <a href="editar_animal.php?id=<?= $a['id'] ?>&origem=admin.php" class="btn btn-outline" style="font-size: 12px; padding: 5px 10px;">✏️ Editar</a>
+                                <form action="excluir_animal.php" method="POST" style="margin: 0;" onsubmit="return confirm('Excluir este animal?');">
+                                    <input type="hidden" name="animal_id" value="<?= $a['id'] ?>">
+                                    <input type="hidden" name="origem" value="admin.php">
+                                    <button type="submit" class="btn btn-outline" style="font-size: 12px; padding: 5px 10px; color: #d32f2f; border-color: #d32f2f;">🗑️</button>
                                 </form>
                             </td>
                         </tr>
                     <?php endforeach; ?>
-                    <?php if (empty($animais)): ?>
-                        <tr><td colspan="6" style="text-align: center; color: #777;">Nenhum animal cadastrado ainda.</td></tr>
-                    <?php endif; ?>
                 </tbody>
             </table>
         </div>
 
-        <!-- Gerenciamento de Usuários e ONGs -->
-        <div class="admin-section">
-            <h2>Gerenciar Usuários, ONGs e Administradores</h2>
+        <!-- USUÁRIOS E ONGS -->
+        <h2 style="margin-bottom: 14px; color: var(--primary); font-size: 21px;">👥 Usuários e ONGs</h2>
+        <div class="admin-table-wrapper">
             <table>
                 <thead>
                     <tr>
@@ -200,7 +210,7 @@ $total_ongs        = count(array_filter($usuarios, fn($u) => $u['tipo'] === 'ong
                         <th>E-mail</th>
                         <th>Telefone</th>
                         <th>Tipo</th>
-                        <th>Ações</th>
+                        <th>Ação</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -210,16 +220,15 @@ $total_ongs        = count(array_filter($usuarios, fn($u) => $u['tipo'] === 'ong
                             <td><strong><?= htmlspecialchars($u['nome']) ?></strong></td>
                             <td><?= htmlspecialchars($u['email']) ?></td>
                             <td><?= htmlspecialchars($u['telefone'] ?? '-') ?></td>
-                            <td><span class="badge badge-<?= htmlspecialchars($u['tipo']) ?>"><?= htmlspecialchars($u['tipo']) ?></span></td>
+                            <td style="text-transform: uppercase; font-weight: 700;"><?= htmlspecialchars($u['tipo']) ?></td>
                             <td>
-                                <?php if ((int)$u['id'] !== (int)$_SESSION['usuario_id']): ?>
-                                    <form method="POST" onsubmit="return confirm('Excluir esta conta permanentemente?');" style="display: inline;">
-                                        <input type="hidden" name="acao" value="excluir_usuario">
-                                        <input type="hidden" name="usuario_id" value="<?= $u['id'] ?>">
-                                        <button type="submit" class="btn-danger">Excluir Conta</button>
+                                <?php if ((int)$u['id'] !== $usuario_id): ?>
+                                    <form method="POST" style="margin: 0;" onsubmit="return confirm('Excluir esta conta permanentemente?');">
+                                        <input type="hidden" name="excluir_usuario_id" value="<?= $u['id'] ?>">
+                                        <button type="submit" class="btn btn-outline" style="font-size: 12px; padding: 5px 10px; color: #d32f2f; border-color: #d32f2f;">Excluir</button>
                                     </form>
                                 <?php else: ?>
-                                    <small style="color: #888;">(Você)</small>
+                                    <span style="font-size: 12px; color: var(--text-muted);">Você</span>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -229,5 +238,8 @@ $total_ongs        = count(array_filter($usuarios, fn($u) => $u['tipo'] === 'ong
         </div>
     </div>
 
+    <footer>
+        <p><strong>🐾 Patas Conectadas</strong> — Painel Administrativo</p>
+    </footer>
 </body>
 </html>

@@ -7,17 +7,19 @@ $ongs_banco = [];
 
 try {
     if ($busca !== '') {
-        $sql = "SELECT id, nome, email, telefone, cnpj, chave_pix, redes_sociais, foto_url
-                FROM usuarios
-                WHERE tipo = 'ong' AND (nome LIKE :busca OR cnpj LIKE :busca)
-                ORDER BY criado_em DESC";
+        $sql = "SELECT u.id, u.nome, u.email, u.telefone, u.cnpj, u.chave_pix, u.redes_sociais, u.foto_url,
+                       (SELECT COUNT(*) FROM animais a WHERE a.cadastrado_por = u.id AND a.status = 'disponivel') AS total_pets
+                FROM usuarios u
+                WHERE u.tipo = 'ong' AND (u.nome LIKE :busca OR u.cnpj LIKE :busca)
+                ORDER BY u.criado_em DESC";
         $stmt = $pdo->prepare($sql);
         $stmt->execute([':busca' => "%$busca%"]);
     } else {
-        $sql = "SELECT id, nome, email, telefone, cnpj, chave_pix, redes_sociais, foto_url
-                FROM usuarios
-                WHERE tipo = 'ong'
-                ORDER BY criado_em DESC";
+        $sql = "SELECT u.id, u.nome, u.email, u.telefone, u.cnpj, u.chave_pix, u.redes_sociais, u.foto_url,
+                       (SELECT COUNT(*) FROM animais a WHERE a.cadastrado_por = u.id AND a.status = 'disponivel') AS total_pets
+                FROM usuarios u
+                WHERE u.tipo = 'ong'
+                ORDER BY u.criado_em DESC";
         $stmt = $pdo->query($sql);
     }
     $ongs_banco = $stmt->fetchAll();
@@ -213,124 +215,56 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
         <?php endif; ?>
 
         <div class="ongs-grid">
-
-            <!-- ONGs Cadastradas no Banco de Dados -->
-            <?php foreach ($ongs_banco as $ong): ?>
-                <?php $logo = !empty($ong['foto_url']) ? $ong['foto_url'] : 'fotos/PatasResgatadas.png'; ?>
-                <div class="ong-card">
-                    <img src="<?= htmlspecialchars($logo) ?>" alt="Logo de <?= htmlspecialchars($ong['nome']) ?>" class="ong-img">
-                    <div class="ong-body">
-                        <div class="ong-header">
-                            <h2 class="ong-title"><?= htmlspecialchars($ong['nome']) ?></h2>
-                            <div class="ong-tags">
-                                <span class="tag">ONG Parceira</span>
-                                <?php if (!empty($ong['cnpj'])): ?>
-                                    <span class="tag">CNPJ: <?= htmlspecialchars($ong['cnpj']) ?></span>
-                                <?php endif; ?>
+            <?php if (!empty($ongs_banco)): ?>
+                <?php foreach ($ongs_banco as $ong): ?>
+                    <?php $logo = !empty($ong['foto_url']) ? $ong['foto_url'] : 'fotos/PatasResgatadas.png'; ?>
+                    <div class="ong-card">
+                        <a href="perfil_ong.php?id=<?= $ong['id'] ?>" style="display: block;">
+                            <img src="<?= htmlspecialchars($logo) ?>" alt="Logo de <?= htmlspecialchars($ong['nome']) ?>" class="ong-img">
+                        </a>
+                        <div class="ong-body">
+                            <div class="ong-header">
+                                <a href="perfil_ong.php?id=<?= $ong['id'] ?>" style="text-decoration: none; color: inherit;">
+                                    <h2 class="ong-title"><?= htmlspecialchars($ong['nome']) ?></h2>
+                                </a>
+                                <div class="ong-tags">
+                                    <span class="tag">ONG Parceira</span>
+                                    <span class="tag"><?= (int)$ong['total_pets'] ?> pet(s)</span>
+                                    <?php if (!empty($ong['cnpj'])): ?>
+                                        <span class="tag">CNPJ: <?= htmlspecialchars($ong['cnpj']) ?></span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <p class="ong-desc">
+                                Instituição cadastrada na plataforma Fome de Afeto para resgate e adoção responsável.
+                            </p>
+                            <div class="ong-actions">
+                                <button 
+                                    type="button" 
+                                    class="btn btn-primary" 
+                                    style="flex: 1; text-align: center;"
+                                    onclick="abrirDoacao(
+                                        '<?= htmlspecialchars(addslashes($ong['nome'])) ?>',
+                                        '<?= htmlspecialchars(addslashes($ong['chave_pix'] ?? 'Não cadastrada')) ?>',
+                                        '<?= htmlspecialchars(addslashes($ong['telefone'] ?? 'Não informado')) ?>',
+                                        '<?= htmlspecialchars(addslashes($ong['email'] ?? 'Não informado')) ?>',
+                                        '<?= htmlspecialchars(addslashes($ong['redes_sociais'] ?? '')) ?>'
+                                    )">
+                                    Ajudar / Doar
+                                </button>
+                                <a href="perfil_ong.php?id=<?= $ong['id'] ?>" class="btn btn-outline" style="flex: 1; text-align: center;">Página da ONG</a>
                             </div>
                         </div>
-                        <p class="ong-desc">
-                            Instituição cadastrada na plataforma Fome de Afeto para resgate e adoção responsável.
-                        </p>
-                        <div class="ong-actions">
-                            <button 
-                                type="button" 
-                                class="btn btn-primary" 
-                                style="flex: 1; text-align: center;"
-                                onclick="abrirDoacao(
-                                    '<?= htmlspecialchars(addslashes($ong['nome'])) ?>',
-                                    '<?= htmlspecialchars(addslashes($ong['chave_pix'] ?? 'Não cadastrada')) ?>',
-                                    '<?= htmlspecialchars(addslashes($ong['telefone'] ?? 'Não informado')) ?>',
-                                    '<?= htmlspecialchars(addslashes($ong['email'] ?? 'Não informado')) ?>',
-                                    '<?= htmlspecialchars(addslashes($ong['redes_sociais'] ?? '')) ?>'
-                                )">
-                                Ajudar / Doar
-                            </button>
-                            <a href="index.php" class="btn btn-outline" style="flex: 1; text-align: center;">Ver Animais</a>
-                        </div>
                     </div>
-                </div>
-            <?php endforeach; ?>
-
-            <!-- ONGs Fixas de Demonstração -->
-            <?php if ($busca === ''): ?>
-                <div class="ong-card">
-                    <img src="fotos/PatasResgatadas.png" alt="Logo da Patas Resgatadas" class="ong-img">
-                    <div class="ong-body">
-                        <div class="ong-header">
-                            <h2 class="ong-title">Patas Resgatadas</h2>
-                            <div class="ong-tags">
-                                <span class="tag">Adoção</span>
-                                <span class="tag">Cães & Gatos</span>
-                                <span class="tag">São Paulo / SP</span>
-                            </div>
-                        </div>
-                        <p class="ong-desc">Atuamos no resgate, reabilitação e encaminhamento de animais abandonados para lares responsáveis há mais de 8 anos.</p>
-                        <div class="ong-actions">
-                            <button type="button" class="btn btn-primary" style="flex: 1;" onclick="abrirDoacao('Patas Resgatadas', 'contato@patasresgatadas.org.br', '(11) 99999-1111', 'contato@patasresgatadas.org.br', '')">Ajudar / Doar</button>
-                            <a href="index.php" class="btn btn-outline" style="flex: 1; text-align: center;">Ver Animais</a>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="ong-card">
-                    <img src="fotos/AmigoFiel.png" alt="Logo do Instituto Amigo Fiel" class="ong-img">
-                    <div class="ong-body">
-                        <div class="ong-header">
-                            <h2 class="ong-title">Instituto Amigo Fiel</h2>
-                            <div class="ong-tags">
-                                <span class="tag">Castração</span>
-                                <span class="tag">Resgate</span>
-                                <span class="tag">Campinas / SP</span>
-                            </div>
-                        </div>
-                        <p class="ong-desc">Focados em feiras de adoção no interior paulista e projetos de castração comunitária para controle populacional.</p>
-                        <div class="ong-actions">
-                            <button type="button" class="btn btn-primary" style="flex: 1;" onclick="abrirDoacao('Instituto Amigo Fiel', '12.345.678/0001-99', '(19) 98888-2222', 'amigofiel@ong.org.br', '')">Ajudar / Doar</button>
-                            <a href="index.php" class="btn btn-outline" style="flex: 1; text-align: center;">Ver Animais</a>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="ong-card">
-                    <img src="fotos/SOSBichosDeRua.png" alt="Logo do SOS Bichos de Rua" class="ong-img">
-                    <div class="ong-body">
-                        <div class="ong-header">
-                            <h2 class="ong-title">SOS Bichos de Rua</h2>
-                            <div class="ong-tags">
-                                <span class="tag">Refúgio</span>
-                                <span class="tag">Especial Gatos</span>
-                                <span class="tag">Curitiba / PR</span>
-                            </div>
-                        </div>
-                        <p class="ong-desc">Abrigo com estrutura própria para cuidados de felinos resgatados de situações de risco e maus-tratos.</p>
-                        <div class="ong-actions">
-                            <button type="button" class="btn btn-primary" style="flex: 1;" onclick="abrirDoacao('SOS Bichos de Rua', 'sosbichos@pix.org.br', '(41) 97777-3333', 'sosbichos@ong.org.br', '')">Ajudar / Doar</button>
-                            <a href="index.php" class="btn btn-outline" style="flex: 1; text-align: center;">Ver Animais</a>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="ong-card">
-                    <img src="fotos/Anjos4Patas.png" alt="Logo da Anjos de 4 Patas" class="ong-img">
-                    <div class="ong-body">
-                        <div class="ong-header">
-                            <h2 class="ong-title">Anjos de 4 Patas</h2>
-                            <div class="ong-tags">
-                                <span class="tag">Reabilitação</span>
-                                <span class="tag">Cães Idosos</span>
-                                <span class="tag">Belo Horizonte / MG</span>
-                            </div>
-                        </div>
-                        <p class="ong-desc">Dedicação total ao cuidado de animais idosos e com deficiências físicas, garantindo qualidade de vida e adoção especial.</p>
-                        <div class="ong-actions">
-                            <button type="button" class="btn btn-primary" style="flex: 1;" onclick="abrirDoacao('Anjos de 4 Patas', 'anjos4patas@pix.org.br', '(31) 96666-4444', 'anjos4patas@ong.org.br', '')">Ajudar / Doar</button>
-                            <a href="index.php" class="btn btn-outline" style="flex: 1; text-align: center;">Ver Animais</a>
-                        </div>
-                    </div>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--bg-card); border-radius: var(--radius); border: 1px solid var(--border-color);">
+                    <p style="font-size: 16px; color: var(--text-muted); margin-bottom: 15px;">
+                        Nenhuma ONG parceira encontrada no momento.
+                    </p>
+                    <a href="cadastroPessoas.html" class="btn btn-primary">Cadastrar uma ONG</a>
                 </div>
             <?php endif; ?>
-
         </div>
     </div>
 

@@ -7,9 +7,9 @@
 
 :root {
     --primary: #e63946;        /* Vermelho Terracota do Logo */
-    --primary-hover: #d62828;  
+    --primary-hover: #d62828;  /* Vermelho Escuro para Hover */
     --secondary: #2a9d8f;      /* Verde Acolhedor dos Botões */
-    --secondary-hover: #218376;
+    --secondary-hover: #218376; /* Verde Escuro para Hover */
     --accent: #f4a261;         /* Laranja Suave */
     --bg-main: #f8f9fa;        /* Fundo Claro */
     --bg-card: #ffffff;        /* Fundo dos Cards/Forms */
@@ -22,7 +22,7 @@
 
 body {
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    background-color: var(--bg-main);
+    background-color: #f4f6f8;
     color: var(--text-main);
     line-height: 1.5;
 }
@@ -111,4 +111,44 @@ input, select, textarea {
 input:focus, select:focus, textarea:focus {
     border-color: var(--secondary);
     outline: none;
+}
+
+/* Botão Flutuante de Adicionar Animal (Canto Inferior Direito) */
+.fab-add-pet {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background-color: var(--primary, #2e7d32);
+    color: #ffffff;
+    padding: 14px 22px;
+    border-radius: 50px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+    z-index: 999;
+    transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fab-add-pet:hover {
+    background-color: var(--secondary, #1b5e20);
+    transform: translateY(-3px) scale(1.03);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.fab-add-pet .fab-icon {
+    font-size: 20px;
+    line-height: 1;
+}
+
+@media (max-width: 600px) {
+    .fab-add-pet {
+        bottom: 20px;
+        right: 20px;
+        padding: 12px 18px;
+        font-size: 14px;
+    }
 }

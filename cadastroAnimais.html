@@ -117,7 +117,7 @@
     <header>
         <a href="index.php" class="logo">🐾 Fome de Afeto</a>
         <div>
-            <a href="painel_ong.php" class="btn btn-outline">Voltar ao Painel</a>
+            <a href="ongs.php" class="btn btn-outline">Voltar ao Painel</a>
         </div>
     </header>
 
@@ -138,7 +138,7 @@
 
                 <div class="form-group" style="flex: 1;">
                     <label for="especie">Espécie *</label>
-                    <select id="especie" name="especie" required onchange="atualizarRacas()">
+                    <select id="especie" name="especie" required>
                         <option value="">Selecione...</option>
                         <option value="cachorro">Cachorro</option>
                         <option value="gato">Gato</option>
@@ -227,8 +227,8 @@
 
             <div class="form-group">
                 <label for="fotos">Fotos (Selecione 1 ou mais) *</label>
-                <input type="file" id="fotos" name="fotos[]" accept="image/png, image/jpeg" multiple required onchange="previewImagens(this)">
-                <span class="texto-ajuda">Envie imagens nítidas nos formatos .JPG ou .PNG.</span>
+                <input type="file" id="fotos" name="fotos[]" accept="image/png, image/jpeg, image/webp" multiple required onchange="previewImagens(this)">
+                <span class="texto-ajuda">Envie imagens nítidas nos formatos .JPG, .PNG ou .WEBP.</span>
                 
                 <div id="container-preview" class="preview-container"></div>
             </div>
@@ -241,18 +241,19 @@
     </div>
 
     <script>
-        // 1. ABRIR E FECHAR CAMPO DE NECESSIDADES ESPECIAIS
         function toggleNecessidadesEspeciais(checkbox) {
             const campoEspecial = document.getElementById('campo-detalhe-especial');
+            const inputDetalhe = document.getElementById('detalhe_especial');
             if (checkbox.checked) {
-                campoEspecial.style.display = 'block';
+                campoEspecial.style.display = 'flex';
+                inputDetalhe.setAttribute('required', 'required');
             } else {
                 campoEspecial.style.display = 'none';
-                document.getElementById('detalhe_especial').value = '';
+                inputDetalhe.removeAttribute('required');
+                inputDetalhe.value = '';
             }
         }
 
-        // 2. PRÉ-VISUALIZAÇÃO DAS FOTOS SELECIONADAS
         function previewImagens(input) {
             const previewContainer = document.getElementById('container-preview');
             previewContainer.innerHTML = '';
@@ -273,7 +274,6 @@
             }
         }
 
-        // 3. MENSAGENS DE VALIDAÇÃO NATIVAS EM PORTUGUÊS
         document.addEventListener('DOMContentLoaded', function() {
             const inputs = document.querySelectorAll('input, select, textarea');
             

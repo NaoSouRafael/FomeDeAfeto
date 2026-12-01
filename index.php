@@ -1,21 +1,51 @@
+<?php
+session_start();
+require_once 'banco/conexao.php';
+
+// 1. Filtro de busca (se o usuário pesquisar na barra do topo)
+$busca = trim($_GET['busca'] ?? '');
+$animais = [];
+
+try {
+    if ($busca !== '') {
+        $sql = "SELECT a.*, u.nome AS nome_responsavel, u.telefone AS telefone_responsavel, u.email AS email_responsavel
+                FROM animais a
+                LEFT JOIN usuarios u ON a.cadastrado_por = u.id
+                WHERE a.status = 'disponivel'
+                  AND (a.nome LIKE :busca OR a.especie LIKE :busca OR a.raca LIKE :busca OR a.porte LIKE :busca OR a.cor LIKE :busca)
+                ORDER BY a.criado_em DESC";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([':busca' => "%$busca%"]);
+    } else {
+        $sql = "SELECT a.*, u.nome AS nome_responsavel, u.telefone AS telefone_responsavel, u.email AS email_responsavel
+                FROM animais a
+                LEFT JOIN usuarios u ON a.cadastrado_por = u.id
+                WHERE a.status = 'disponivel'
+                ORDER BY a.criado_em DESC";
+        $stmt = $pdo->query($sql);
+    }
+    $animais = $stmt->fetchAll();
+} catch (PDOException $e) {
+    $erro_banco = "Erro ao carregar animais: " . $e->getMessage();
+}
+
+$usuario_logado = $_SESSION['usuario_nome'] ?? null;
+$tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fome de Afeto - Conectando Adoções</title>
+    <title>Fome de Afeto</title>
     <link rel="stylesheet" href="css/global.css">
-    
-    <!-- SDK Oficial do Google Login -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
 
     <style>
-        /* Estilos específicos da Home */
         .search-box { display: flex; flex: 1; max-width: 420px; margin: 0 15px; }
         .search-box input { border-radius: var(--radius) 0 0 var(--radius); }
         .search-box button { border-radius: 0 var(--radius) var(--radius) 0; }
 
-        .auth-buttons { display: flex; gap: 10px; }
+        .auth-buttons { display: flex; gap: 10px; align-items: center; }
 
         .container { max-width: 1100px; margin: 40px auto; padding: 0 20px; }
         .hero-title { text-align: center; margin-bottom: 30px; font-size: 28px; color: var(--text-main); }
@@ -47,11 +77,12 @@
         .tag {
             font-size: 12px; background-color: #e8f5e9; color: var(--secondary);
             font-weight: 600; padding: 4px 10px; border-radius: 20px;
+            text-transform: capitalize;
         }
 
         .animal-desc { font-size: 14px; color: var(--text-muted); margin-bottom: 18px; flex: 1; }
 
-        /* Modal e Divisor */
+        /* Modais */
         .modal {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center;
@@ -59,134 +90,97 @@
         }
         .modal-content {
             background-color: var(--bg-card); padding: 30px; border-radius: var(--radius);
-            width: 100%; max-width: 380px; position: relative; box-shadow: var(--shadow);
+            width: 90%; max-width: 420px; position: relative; box-shadow: var(--shadow);
         }
-        .close-btn { position: absolute; top: 15px; right: 20px; cursor: pointer; font-size: 20px; color: var(--text-muted); }
-
-        .divisor-ou {
-            display: flex; align-items: center; text-align: center; margin: 15px 0;
-            color: var(--text-muted); font-size: 12px;
-        }
-        .divisor-ou::before, .divisor-ou::after {
-            content: ''; flex: 1; border-bottom: 1px solid var(--border-color);
-        }
-        .divisor-ou span { padding: 0 10px; }
+        .close-btn { position: absolute; top: 15px; right: 20px; cursor: pointer; font-size: 22px; color: var(--text-muted); }
     </style>
 </head>
+<?php if ($usuario_logado): ?>
+    <a href="cadastroAnimais.html" class="fab-add-pet" title="Cadastrar novo animal para adoção">
+        <span class="fab-icon">+</span>
+        <span>Adicionar Pet</span>
+    </a>
+<?php endif; ?>
 <body>
 
     <header>
         <a href="index.php" class="logo">🐾 Fome de Afeto</a>
 
         <form class="search-box" action="index.php" method="GET">
-            <input type="text" name="busca" placeholder="Buscar por raça, porte, cor...">
+            <input type="text" name="busca" value="<?= htmlspecialchars($busca) ?>" placeholder="Buscar por nome, raça, porte, cor...">
             <button type="submit" class="btn btn-primary">🔎</button>
         </form>
 
         <div class="auth-buttons">
-            <!-- Botão para acessar a aba de ONGs -->
             <a href="ongs.php" class="btn btn-primary">🏠 ONGs</a>
-            
-            <button class="btn btn-outline" onclick="abrirLogin()">Login</button>
-            <a href="cadastroPessoas.php" class="btn btn-primary">Cadastrar</a>
+
+            <?php if ($usuario_logado): ?>
+                <a href="cadastroAnimais.html" class="btn btn-outline">+ Cadastrar Pet</a>
+                <span style="font-size: 14px; font-weight: 600;">Olá, <?= htmlspecialchars(explode(' ', $usuario_logado)[0]) ?></span>
+                <a href="logout.php" class="btn btn-outline" style="color: #d32f2f; border-color: #d32f2f;">Sair</a>
+            <?php else: ?>
+                <button class="btn btn-outline" onclick="abrirLogin()">Login</button>
+                <a href="cadastroPessoas.html" class="btn btn-primary">Cadastrar</a>
+            <?php endif; ?>
         </div>
     </header>
 
     <div class="container">
         <h1 class="hero-title">Encontre seu novo CÃOpanheiro</h1>
 
+        <?php if ($busca !== ''): ?>
+            <p style="margin-bottom: 20px; color: var(--text-muted);">
+                Resultados para: <strong>"<?= htmlspecialchars($busca) ?>"</strong> 
+                (<a href="index.php" style="color: var(--primary);">Limpar filtro</a>)
+            </p>
+        <?php endif; ?>
+
         <div class="animals-grid">
-            
-            <div class="animal-card">
-                <img src="fotos/bolt.jpg" alt="Foto do Bolt" class="animal-img">
-                <div class="animal-body">
-                    <h2 class="animal-title">Bolt</h2>
-                    <div class="animal-tags">
-                        <span class="tag">Cachorro</span>
-                        <span class="tag">Médio</span>
-                        <span class="tag">Branco</span>
-                        <span class="tag">Pastor Alemão Branco</span>
+            <?php if (!empty($animais)): ?>
+                <?php foreach ($animais as $pet): ?>
+                    <?php 
+                        // Pega a primeira foto caso existam várias separadas por vírgula
+                        $fotos = explode(',', $pet['foto_url'] ?? '');
+                        $foto_principal = !empty($fotos[0]) ? $fotos[0] : 'fotos/bolt.jpg';
+                    ?>
+                    <div class="animal-card">
+                        <img src="<?= htmlspecialchars($foto_principal) ?>" alt="Foto de <?= htmlspecialchars($pet['nome']) ?>" class="animal-img">
+                        <div class="animal-body">
+                            <h2 class="animal-title"><?= htmlspecialchars($pet['nome']) ?></h2>
+                            <div class="animal-tags">
+                                <span class="tag"><?= htmlspecialchars($pet['especie']) ?></span>
+                                <span class="tag"><?= htmlspecialchars($pet['porte']) ?></span>
+                                <?php if (!empty($pet['cor'])): ?>
+                                    <span class="tag"><?= htmlspecialchars($pet['cor']) ?></span>
+                                <?php endif; ?>
+                                <?php if (!empty($pet['raca'])): ?>
+                                    <span class="tag"><?= htmlspecialchars($pet['raca']) ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <p class="animal-desc"><?= nl2br(htmlspecialchars($pet['descricao'])) ?></p>
+                            <button 
+                                type="button" 
+                                class="btn btn-primary" 
+                                style="width: 100%;"
+                                onclick="abrirAdocao(
+                                    '<?= htmlspecialchars(addslashes($pet['nome'])) ?>',
+                                    '<?= htmlspecialchars(addslashes($pet['nome_responsavel'] ?? 'Abrigo / Protetor Parceiro')) ?>',
+                                    '<?= htmlspecialchars(addslashes($pet['telefone_responsavel'] ?? 'Não informado')) ?>',
+                                    '<?= htmlspecialchars(addslashes($pet['email_responsavel'] ?? 'Não informado')) ?>'
+                                )">
+                                Quero Adotar / Contato
+                            </button>
+                        </div>
                     </div>
-                    <p class="animal-desc">Dócil, brincalhão e vacinado. Adora crianças e outros animais.</p>
-                    <a href="#" class="btn btn-primary" style="width: 100%;">Quero Adotar / Contato</a>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--bg-card); border-radius: var(--radius);">
+                    <p style="font-size: 16px; color: var(--text-muted); margin-bottom: 15px;">
+                        Nenhum animal disponível encontrado no momento.
+                    </p>
+                    <a href="cadastroAnimais.html" class="btn btn-primary">Cadastrar o primeiro pet</a>
                 </div>
-            </div>
-
-            <div class="animal-card">
-                <img src="fotos/cachorroLixeiro.png" alt="Foto do Cachorro Lixeiro" class="animal-img">
-                <div class="animal-body">
-                    <h2 class="animal-title">Cachorro Lixeiro</h2>
-                    <div class="animal-tags">
-                        <span class="tag">Cachorro</span>
-                        <span class="tag">Médio</span>
-                        <span class="tag">Preto</span>
-                        <span class="tag">Vira-Lata</span>
-                    </div>
-                    <p class="animal-desc">Dócil, brincalhão e vacinado. Adora crianças e outros animais.</p>
-                    <a href="#" class="btn btn-primary" style="width: 100%;">Quero Adotar / Contato</a>
-                </div>
-            </div>
-
-            <div class="animal-card">
-                <img src="fotos/rocky.png" alt="Foto do Rocky" class="animal-img">
-                <div class="animal-body">
-                    <h2 class="animal-title">Rocky</h2>
-                    <div class="animal-tags">
-                        <span class="tag">Cachorro</span>
-                        <span class="tag">Médio</span>
-                        <span class="tag">Cinza</span>
-                        <span class="tag">Vira-Lata</span>
-                    </div>
-                    <p class="animal-desc">Dócil, brincalhão e vacinado. Adora crianças e outros animais.</p>
-                    <a href="#" class="btn btn-primary" style="width: 100%;">Quero Adotar / Contato</a>
-                </div>
-            </div>
-
-            <div class="animal-card">
-                <img src="fotos/gatoCoraline.jpg" alt="Foto do Gato da Coraline" class="animal-img">
-                <div class="animal-body">
-                    <h2 class="animal-title">Gato</h2>
-                    <div class="animal-tags">
-                        <span class="tag">Gato</span>
-                        <span class="tag">Médio</span>
-                        <span class="tag">Preto</span>
-                        <span class="tag">Vira-Lata</span>
-                    </div>
-                    <p class="animal-desc">Dócil, brincalhão e vacinado. Adora crianças e outros animais.</p>
-                    <a href="#" class="btn btn-primary" style="width: 100%;">Quero Adotar / Contato</a>
-                </div>
-            </div>
-
-            <div class="animal-card">
-                <img src="fotos/gatoAlice.jpg" alt="Foto do Gato da Alice" class="animal-img">
-                <div class="animal-body">
-                    <h2 class="animal-title">Gato Risonho</h2>
-                    <div class="animal-tags">
-                        <span class="tag">Gato</span>
-                        <span class="tag">Grande</span>
-                        <span class="tag">Rosa</span>
-                        <span class="tag">British Shorthair</span>
-                    </div>
-                    <p class="animal-desc">Dócil, brincalhão e vacinado. Adora crianças e outros animais.</p>
-                    <a href="#" class="btn btn-primary" style="width: 100%;">Quero Adotar / Contato</a>
-                </div>
-            </div>
-
-            <div class="animal-card">
-                <img src="fotos/bingos.jpg" alt="Foto do Bingos" class="animal-img">
-                <div class="animal-body">
-                    <h2 class="animal-title">Bingos</h2>
-                    <div class="animal-tags">
-                        <span class="tag">Gato</span>
-                        <span class="tag">Pequeno</span>
-                        <span class="tag">Sem Pelo</span>
-                        <span class="tag">Sphynx</span>
-                    </div>
-                    <p class="animal-desc">Dócil, brincalhão e vacinado. Adora crianças e outros animais.</p>
-                    <a href="#" class="btn btn-primary" style="width: 100%;">Quero Adotar / Contato</a>
-                </div>
-            </div>
-
+            <?php endif; ?>
         </div>
     </div>
 
@@ -195,15 +189,6 @@
         <div class="modal-content">
             <span class="close-btn" onclick="fecharLogin()">&times;</span>
             <h3 style="margin-bottom: 20px; text-align: center;">Entrar no Sistema</h3>
-
-            <!-- Botão do Google -->
-            <div style="display: flex; justify-content: center; width: 100%;">
-                <div id="botao-google-login"></div>
-            </div>
-
-            <div class="divisor-ou">
-                <span>OU COM E-MAIL E SENHA</span>
-            </div>
 
             <form action="login.php" method="POST">
                 <div class="form-group">
@@ -218,54 +203,45 @@
             </form>
 
             <div style="text-align: center; margin-top: 15px;">
-                <p style="font-size: 13px; color: var(--text-muted);">Ainda não tem conta? <a href="cadastroPessoas.php" style="color: var(--secondary); text-decoration: underline;">Cadastre-se aqui</a></p>
+                <p style="font-size: 13px; color: var(--text-muted);">Ainda não tem conta? <a href="cadastroPessoas.html" style="color: var(--secondary); text-decoration: underline;">Cadastre-se aqui</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Contato / Adoção -->
+    <div id="modalAdocao" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="fecharAdocao()">&times;</span>
+            <h3 style="margin-bottom: 12px; color: var(--primary);">Adotar <span id="adocao-pet-nome"></span> 🐾</h3>
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 15px;">
+                Entre em contato com o responsável pelo pet para agendar uma visita ou entrevista de adoção:
+            </p>
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; font-size: 14px; line-height: 1.8;">
+                <p><strong>Responsável / ONG:</strong> <span id="adocao-responsavel"></span></p>
+                <p><strong>Telefone / WhatsApp:</strong> <span id="adocao-telefone"></span></p>
+                <p><strong>E-mail:</strong> <span id="adocao-email"></span></p>
             </div>
         </div>
     </div>
 
     <script>
-        let googleLoginInicializado = false;
+        function abrirLogin() { document.getElementById('modalLogin').style.display = 'flex'; }
+        function fecharLogin() { document.getElementById('modalLogin').style.display = 'none'; }
 
-        function abrirLogin() { 
-            document.getElementById('modalLogin').style.display = 'flex'; 
-            
-            // Carrega o botão do Google na abertura do modal
-            if (!googleLoginInicializado && typeof google !== 'undefined') {
-                google.accounts.id.initialize({
-                    client_id: "SEU_CLIENT_ID_DO_GOOGLE.apps.googleusercontent.com",
-                    callback: tratarRespostaGoogle
-                });
-
-                google.accounts.id.renderButton(
-                    document.getElementById("botao-google-login"),
-                    { theme: "outline", size: "large", width: "100%", text: "signin_with" }
-                );
-                googleLoginInicializado = true;
-            }
+        function abrirAdocao(nomePet, responsavel, telefone, email) {
+            document.getElementById('adocao-pet-nome').textContent = nomePet;
+            document.getElementById('adocao-responsavel').textContent = responsavel;
+            document.getElementById('adocao-telefone').textContent = telefone;
+            document.getElementById('adocao-email').textContent = email;
+            document.getElementById('modalAdocao').style.display = 'flex';
         }
+        function fecharAdocao() { document.getElementById('modalAdocao').style.display = 'none'; }
 
-        function fecharLogin() { 
-            document.getElementById('modalLogin').style.display = 'none'; 
-        }
+        window.onclick = function(event) {
+            if (event.target === document.getElementById('modalLogin')) fecharLogin();
+            if (event.target === document.getElementById('modalAdocao')) fecharAdocao();
+        };
 
-        function tratarRespostaGoogle(response) {
-            const tokenGoogle = response.credential;
-            fetch('processar_google.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ credential: tokenGoogle })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if(data.sucesso) {
-                    window.location.reload();
-                } else {
-                    alert('Erro no login via Google: ' + data.mensagem);
-                }
-            });
-        }
-
-        // Validação com mensagens personalizadas em português
         document.querySelectorAll('input').forEach(input => {
             input.addEventListener('invalid', function() {
                 if (this.validity.valueMissing) this.setCustomValidity('Por favor, preencha este campo.');

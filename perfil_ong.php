@@ -428,6 +428,16 @@ function extrairListaFotos($raw_foto) {
             document.getElementById('detalhe-cor').textContent = pet.cor;
             document.getElementById('detalhe-descricao').textContent = pet.descricao;
 
+            const btnChat = document.getElementById('detalhe-btn-chat');
+            const meuUsuarioId = <?= $usuario_id ?>;
+            const donoOngId = <?= $ong_id ?>;
+            if (donoOngId !== meuUsuarioId) {
+                btnChat.href = `chat.php?animal_id=${pet.id}&contato_id=${donoOngId}`;
+                btnChat.style.display = 'inline-flex';
+            } else {
+                btnChat.style.display = 'none';
+            }
+
             const saudeContainer = document.getElementById('detalhe-saude');
             saudeContainer.innerHTML = `
                 <span class="health-pill ${pet.castrado ? 'health-yes' : 'health-no'}">${pet.castrado ? '✔ Castrado(a)' : '✖ Não castrado(a)'}</span>

@@ -59,7 +59,7 @@ $total_ongs        = count(array_filter($usuarios, fn($u) => $u['tipo'] === 'ong
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Administrativo - Fome de Afeto</title>
+    <title>Painel Administrativo - Patas Conectadas</title>
     <link rel="stylesheet" href="css/global.css">
     <style>
         .admin-container { max-width: 1150px; margin: 35px auto; padding: 0 20px; }
@@ -109,7 +109,7 @@ $total_ongs        = count(array_filter($usuarios, fn($u) => $u['tipo'] === 'ong
 <body>
 
     <header>
-        <a href="index.php" class="logo">🐾 Fome de Afeto — ADM</a>
+        <a href="index.php" class="logo">🐾 Patas Conectadas — ADM</a>
         <div style="display: flex; gap: 10px; align-items: center;">
             <a href="index.php" class="btn btn-outline">Ver Site</a>
             <a href="cadastroAnimais.html" class="btn btn-primary">+ Cadastrar Pet</a>

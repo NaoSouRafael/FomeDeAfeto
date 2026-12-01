@@ -141,7 +141,7 @@ $eh_ong = (($user['tipo'] ?? '') === 'ong');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Configurações da Conta - Fome de Afeto</title>
+    <title>Configurações da Conta - Patas Conectadas</title>
     <link rel="stylesheet" href="css/global.css">
     <style>
         .settings-container {
@@ -211,7 +211,7 @@ $eh_ong = (($user['tipo'] ?? '') === 'ong');
 <body>
 
     <header>
-        <a href="index.php" class="logo">🐾 Fome de Afeto</a>
+        <a href="index.php" class="logo">🐾 Patas Conectadas</a>
         <div style="display: flex; gap: 10px; align-items: center;">
             <a href="index.php" class="btn btn-outline">← Voltar ao Início</a>
             <?php include 'includes/header_usuario.php'; ?>
@@ -326,7 +326,7 @@ $eh_ong = (($user['tipo'] ?? '') === 'ong');
     </div>
 
     <footer>
-        <p><strong>🐾 Fome de Afeto</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
+        <p><strong>🐾 Patas Conectadas</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
     </footer>
 
     <script>

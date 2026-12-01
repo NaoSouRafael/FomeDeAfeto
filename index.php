@@ -49,7 +49,7 @@ function extrairListaFotos($raw_foto) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fome de Afeto</title>
+    <title>Patas Conectadas</title>
     <link rel="stylesheet" href="css/global.css">
 
     <style>
@@ -216,7 +216,7 @@ function extrairListaFotos($raw_foto) {
 <body>
 
     <header>
-        <a href="index.php" class="logo">🐾 Fome de Afeto</a>
+        <a href="index.php" class="logo">🐾 Patas Conectadas</a>
 
         <form class="search-box" action="index.php" method="GET">
             <input type="text" name="busca" value="<?= htmlspecialchars($busca) ?>" placeholder="Buscar por nome, raça, porte, cor...">
@@ -421,7 +421,7 @@ function extrairListaFotos($raw_foto) {
     <?php endif; ?>
 
     <footer>
-        <p><strong>🐾 Fome de Afeto</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
+        <p><strong>🐾 Patas Conectadas</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
         <p style="margin-top: 4px; font-size: 12px;">Adotar é um ato de amor e responsabilidade.</p>
     </footer>
 

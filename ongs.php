@@ -35,7 +35,7 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fome de Afeto - ONGs Parceiras</title>
+    <title>Patas Conectadas - ONGs Parceiras</title>
     <link rel="stylesheet" href="css/global.css">
 
     <style>
@@ -75,9 +75,9 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
             min-width: 210px;
             height: 100%;
             min-height: 220px;
-            object-fit: contain;       /* Mostra a logo inteira sem cortar */
-            background-color: #FFFFFF; /* Fundo limpo para combinar com a logo */
-            padding: 14px;             /* Respiro para não encostar nas bordas */
+            object-fit: contain; 
+            background-color: #FFFFFF; 
+            padding: 14px;
             border-right: 1px solid var(--border-color);
             display: block;
         }
@@ -130,7 +130,7 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
         @media (max-width: 580px) {
             .ongs-grid { grid-template-columns: 1fr; }
             .ong-card { flex-direction: column; }
-            .ong-img { width: 100%; height: 190px; }
+            .ong-img { width: 100%; height: 190px; border-right: none; border-bottom: 1px solid var(--border-color); }
         }
 
         .modal {
@@ -148,7 +148,7 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
 <body>
 
     <header>
-        <a href="index.php" class="logo">🐾 Fome de Afeto</a>
+        <a href="index.php" class="logo">🐾 Patas Conectadas</a>
 
         <form class="search-box" action="ongs.php" method="GET">
             <input type="text" name="busca" value="<?= htmlspecialchars($busca) ?>" placeholder="Buscar por nome ou CNPJ da ONG...">
@@ -211,7 +211,7 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
                                 </div>
                             </div>
                             <p class="ong-desc">
-                                Instituição cadastrada na plataforma Fome de Afeto para resgate e adoção responsável.
+                                Instituição cadastrada na plataforma Patas Conectadas para resgate e adoção responsável.
                             </p>
                             <div class="ong-actions">
                                 <button 
@@ -293,7 +293,7 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
     <?php endif; ?>
 
     <footer>
-        <p><strong>🐾 Fome de Afeto</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
+        <p><strong>🐾 Patas Conectadas</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
         <p style="margin-top: 4px; font-size: 12px;">Adotar é um ato de amor e responsabilidade.</p>
     </footer>
 

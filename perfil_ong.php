@@ -45,7 +45,7 @@ function extrairListaFotos($raw_foto) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($ong['nome']) ?> - Fome de Afeto</title>
+    <title><?= htmlspecialchars($ong['nome']) ?> - Patas Conectadas</title>
     <link rel="stylesheet" href="css/global.css">
     <style>
         .container { max-width: 1120px; width: 100%; margin: 32px auto; padding: 0 20px; }
@@ -66,7 +66,7 @@ function extrairListaFotos($raw_foto) {
             width: 180px;
             height: 180px;
             border-radius: 14px;
-            object-fit: contain;       /* Ajusta a imagem inteira dentro da caixa */
+            object-fit: contain;
             padding: 12px;
             border: 2px solid var(--border-color);
             background-color: #FFFFFF;
@@ -215,7 +215,7 @@ function extrairListaFotos($raw_foto) {
 <body>
 
     <header>
-        <a href="index.php" class="logo">🐾 Fome de Afeto</a>
+        <a href="index.php" class="logo">🐾 Patas Conectadas</a>
         <div style="display: flex; gap: 10px; align-items: center;">
             <a href="ongs.php" class="btn btn-outline">← Todas as ONGs</a>
             <a href="index.php" class="btn btn-primary">🐾 Início</a>
@@ -390,7 +390,7 @@ function extrairListaFotos($raw_foto) {
     <?php endif; ?>
 
     <footer>
-        <p><strong>🐾 Fome de Afeto</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
+        <p><strong>🐾 Patas Conectadas</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
         <p style="margin-top: 4px; font-size: 12px;">Adotar é um ato de amor e responsabilidade.</p>
     </footer>
 

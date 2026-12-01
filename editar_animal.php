@@ -172,7 +172,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Editar <?= htmlspecialchars($pet['nome']) ?> - Patas Conectadas</title>
+    <title>Patas Conectadas</title>
+    <link rel="icon" type="image/png" href="fotos/logoSite.png">
     <link rel="stylesheet" href="css/global.css">
 
     <style>

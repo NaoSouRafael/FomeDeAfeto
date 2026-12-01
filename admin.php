@@ -59,7 +59,8 @@ $total_ongs        = count(array_filter($usuarios, fn($u) => $u['tipo'] === 'ong
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Administrativo - Patas Conectadas</title>
+    <title>Patas Conectadas</title>
+    <link rel="icon" type="image/png" href="fotos/logoSite.png">
     <link rel="stylesheet" href="css/global.css">
     <style>
         .admin-container { max-width: 1150px; margin: 35px auto; padding: 0 20px; }

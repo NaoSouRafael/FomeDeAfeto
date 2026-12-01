@@ -1,8 +1,37 @@
 <?php
 require_once 'banco/conexao.php';
 
+function perfilParaBase64($tmp_name, $mime) {
+    switch ($mime) {
+        case 'image/jpeg': $img = @imagecreatefromjpeg($tmp_name); break;
+        case 'image/png':  $img = @imagecreatefrompng($tmp_name); break;
+        case 'image/webp': $img = @imagecreatefromwebp($tmp_name); break;
+        default: return false;
+    }
+    if (!$img) return false;
+
+    $largura_orig = imagesx($img);
+    $altura_orig  = imagesy($img);
+    $largura_max  = 500;
+
+    if ($largura_orig > $largura_max) {
+        $nova_largura = $largura_max;
+        $nova_altura  = (int) round(($altura_orig * $nova_largura) / $largura_orig);
+        $img_redim    = imagecreatetruecolor($nova_largura, $nova_altura);
+        imagecopyresampled($img_redim, $img, 0, 0, 0, 0, $nova_largura, $nova_altura, $largura_orig, $altura_orig);
+        imagedestroy($img);
+        $img = $img_redim;
+    }
+
+    ob_start();
+    imagejpeg($img, null, 75);
+    $dados_binarios = ob_get_clean();
+    imagedestroy($img);
+
+    return 'data:image/jpeg;base64,' . base64_encode($dados_binarios);
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // 1. Recebimento e higienização dos campos
     $tipo_raw      = $_POST['tipo_usuario'] ?? 'comum';
     $tipo          = in_array($tipo_raw, ['comum', 'ong', 'adm']) ? $tipo_raw : 'comum';
 
@@ -15,43 +44,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $chave_pix     = !empty(trim($_POST['chave_pix'] ?? '')) ? trim($_POST['chave_pix']) : null;
     $redes_sociais = !empty(trim($_POST['redes_sociais'] ?? '')) ? trim($_POST['redes_sociais']) : null;
 
-    // Preferências
     $pref_especie  = !empty($_POST['pref_especie']) ? $_POST['pref_especie'] : null;
     $pref_porte    = !empty($_POST['pref_porte']) ? $_POST['pref_porte'] : null;
     $pref_raca     = !empty(trim($_POST['pref_raca'] ?? '')) ? trim($_POST['pref_raca']) : null;
     $pref_cor      = !empty(trim($_POST['pref_cor'] ?? '')) ? trim($_POST['pref_cor']) : null;
 
-    // Validações básicas de preenchimento
     if (!$email || empty($senha_pura) || empty($nome)) {
         echo "<script>alert('Por favor, preencha todos os campos obrigatórios com um e-mail válido.'); window.history.back();</script>";
         exit;
     }
 
-    // 2. Hash seguro da senha
     $senha_hash = password_hash($senha_pura, PASSWORD_DEFAULT);
 
-    // 3. Upload seguro da imagem/logo
+    // Converte foto/logo para Base64 para não sumir no Render
     $foto_url = null;
     if (isset($_FILES['foto']) && $_FILES['foto']['error'] === UPLOAD_ERR_OK) {
-        $diretorio_uploads = 'uploads/perfis/';
-        if (!is_dir($diretorio_uploads)) {
-            mkdir($diretorio_uploads, 0755, true);
-        }
+        $tmp_name = $_FILES['foto']['tmp_name'];
+        $info_img = @getimagesize($tmp_name);
 
-        $extensao = strtolower(pathinfo($_FILES['foto']['name'], PATHINFO_EXTENSION));
-        $extensoes_permitidas = ['jpg', 'jpeg', 'png', 'webp'];
-
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mime_real = finfo_file($finfo, $_FILES['foto']['tmp_name']);
-        finfo_close($finfo);
-        $mimes_permitidos = ['image/jpeg', 'image/png', 'image/webp'];
-
-        if (in_array($extensao, $extensoes_permitidas) && in_array($mime_real, $mimes_permitidos)) {
-            $nome_arquivo = uniqid('perfil_', true) . '.' . $extensao;
-            $destino = $diretorio_uploads . $nome_arquivo;
-
-            if (move_uploaded_file($_FILES['foto']['tmp_name'], $destino)) {
-                $foto_url = $destino;
+        if ($info_img !== false) {
+            if (function_exists('imagecreatefromjpeg')) {
+                $foto_url = perfilParaBase64($tmp_name, $info_img['mime']);
+            }
+            if (!$foto_url) {
+                $binario  = file_get_contents($tmp_name);
+                $foto_url = 'data:' . $info_img['mime'] . ';base64,' . base64_encode($binario);
             }
         } else {
             echo "<script>alert('Formato de imagem inválido. Envie JPG, PNG ou WEBP.'); window.history.back();</script>";
@@ -59,7 +76,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // 4. Inserção no banco de dados via PDO Prepared Statements
     try {
         $sql = "INSERT INTO usuarios (
                     nome, email, senha, telefone, tipo, cnpj, chave_pix, 
@@ -88,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         echo "<script>
                 alert('Cadastro efetuado com sucesso!');
-                window.location.href = 'index.html';
+                window.location.href = 'index.php';
               </script>";
         exit;
 

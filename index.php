@@ -2,7 +2,6 @@
 session_start();
 require_once 'banco/conexao.php';
 
-// 1. Filtro de busca (se o usuário pesquisar na barra do topo)
 $busca = trim($_GET['busca'] ?? '');
 $animais = [];
 
@@ -82,7 +81,6 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
 
         .animal-desc { font-size: 14px; color: var(--text-muted); margin-bottom: 18px; flex: 1; }
 
-        /* Modais */
         .modal {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center;
@@ -94,7 +92,6 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
         }
         .close-btn { position: absolute; top: 15px; right: 20px; cursor: pointer; font-size: 22px; color: var(--text-muted); }
 
-        /* Botão Flutuante de Adicionar Animal */
         .fab-add-pet {
             position: fixed;
             bottom: 28px;
@@ -175,8 +172,13 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
             <?php if (!empty($animais)): ?>
                 <?php foreach ($animais as $pet): ?>
                     <?php 
-                        $fotos = explode(',', $pet['foto_url'] ?? '');
-                        $foto_principal = !empty($fotos[0]) ? $fotos[0] : 'fotos/bolt.jpg';
+                        $raw_foto = $pet['foto_url'] ?? '';
+                        if (strpos($raw_foto, 'data:image') === 0) {
+                            $foto_principal = $raw_foto;
+                        } else {
+                            $fotos = explode(',', $raw_foto);
+                            $foto_principal = !empty($fotos[0]) ? $fotos[0] : 'fotos/bolt.jpg';
+                        }
                     ?>
                     <div class="animal-card">
                         <img src="<?= htmlspecialchars($foto_principal) ?>" alt="Foto de <?= htmlspecialchars($pet['nome']) ?>" class="animal-img">

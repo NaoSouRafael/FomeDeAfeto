@@ -1,9 +1,6 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
 session_start();
-
-// ATENÇÃO: Se este arquivo estiver dentro de uma subpasta (ex: php/ ou backend/),
-// mude para: require_once '../banco/conexao.php';
 require_once 'banco/conexao.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -30,15 +27,13 @@ $detalhe_especial       = ($necessidades_especiais && !empty(trim($_POST['detalh
                           ? trim($_POST['detalhe_especial'])
                           : null;
 
-// Verifica ID do usuário logado (tenta os nomes de sessão mais comuns)
-$id_sessao = $_SESSION['usuario_id'] ?? $_SESSION['id_usuario'] ?? $_SESSION['id'] ?? null;
+// Verifica se o ID do usuário logado existe no banco
 $cadastrado_por = null;
-
-if (!empty($id_sessao)) {
+if (!empty($_SESSION['usuario_id'])) {
     $checkUser = $pdo->prepare("SELECT id FROM usuarios WHERE id = :id LIMIT 1");
-    $checkUser->execute([':id' => $id_sessao]);
+    $checkUser->execute([':id' => $_SESSION['usuario_id']]);
     if ($checkUser->fetch()) {
-        $cadastrado_por = $id_sessao;
+        $cadastrado_por = $_SESSION['usuario_id'];
     }
 }
 
@@ -57,50 +52,66 @@ if (
     exit;
 }
 
-// 3. Upload seguro das fotos
-$caminhos_salvos = [];
-if (isset($_FILES['fotos']) && !empty($_FILES['fotos']['name'][0])) {
-    // Se este arquivo estiver em subpasta, ajuste o caminho físico com '../uploads/animais/'
-    // mas salve no banco sem o '../' para o HTML conseguir exibir depois.
-    $diretorio_uploads = 'uploads/animais/';
-    if (!is_dir($diretorio_uploads)) {
-        mkdir($diretorio_uploads, 0755, true);
+// 3. Função para comprimir e converter imagem em Base64 (persistente no Render)
+function imagemParaBase64($tmp_name, $mime) {
+    switch ($mime) {
+        case 'image/jpeg': $img = @imagecreatefromjpeg($tmp_name); break;
+        case 'image/png':  $img = @imagecreatefrompng($tmp_name); break;
+        case 'image/webp': $img = @imagecreatefromwebp($tmp_name); break;
+        default: return false;
+    }
+    if (!$img) return false;
+
+    $largura_orig = imagesx($img);
+    $altura_orig  = imagesy($img);
+    $largura_max  = 800;
+
+    if ($largura_orig > $largura_max) {
+        $nova_largura = $largura_max;
+        $nova_altura  = (int) round(($altura_orig * $nova_largura) / $largura_orig);
+        $img_redim    = imagecreatetruecolor($nova_largura, $nova_altura);
+        imagecopyresampled($img_redim, $img, 0, 0, 0, 0, $nova_largura, $nova_altura, $largura_orig, $altura_orig);
+        imagedestroy($img);
+        $img = $img_redim;
     }
 
-    $extensoes_permitidas = ['jpg', 'jpeg', 'png', 'webp'];
-    $total_arquivos       = count($_FILES['fotos']['name']);
+    ob_start();
+    imagejpeg($img, null, 75);
+    $dados_binarios = ob_get_clean();
+    imagedestroy($img);
 
-    for ($i = 0; $i < $total_arquivos; $i++) {
-        $erro_upload = $_FILES['fotos']['error'][$i];
+    return 'data:image/jpeg;base64,' . base64_encode($dados_binarios);
+}
 
-        if ($erro_upload === UPLOAD_ERR_INI_SIZE || $erro_upload === UPLOAD_ERR_FORM_SIZE) {
-            echo json_encode(['sucesso' => false, 'mensagem' => 'A imagem é muito pesada (máximo 2MB por foto).']);
-            exit;
-        }
+$foto_base64 = null;
+if (isset($_FILES['fotos']) && !empty($_FILES['fotos']['name'][0])) {
+    $erro_upload = $_FILES['fotos']['error'][0];
 
-        if ($erro_upload === UPLOAD_ERR_OK) {
-            $tmp_name = $_FILES['fotos']['tmp_name'][$i];
-            $extensao = strtolower(pathinfo($_FILES['fotos']['name'][$i], PATHINFO_EXTENSION));
-            $info_img = @getimagesize($tmp_name);
+    if ($erro_upload === UPLOAD_ERR_INI_SIZE || $erro_upload === UPLOAD_ERR_FORM_SIZE) {
+        echo json_encode(['sucesso' => false, 'mensagem' => 'A imagem é muito pesada (máximo 2MB).']);
+        exit;
+    }
 
-            if ($info_img !== false && in_array($extensao, $extensoes_permitidas)) {
-                $nome_arquivo = uniqid('pet_', true) . '.' . $extensao;
-                $destino = $diretorio_uploads . $nome_arquivo;
+    if ($erro_upload === UPLOAD_ERR_OK) {
+        $tmp_name = $_FILES['fotos']['tmp_name'][0];
+        $info_img = @getimagesize($tmp_name);
 
-                if (move_uploaded_file($tmp_name, $destino)) {
-                    $caminhos_salvos[] = $destino;
-                }
+        if ($info_img !== false) {
+            if (function_exists('imagecreatefromjpeg')) {
+                $foto_base64 = imagemParaBase64($tmp_name, $info_img['mime']);
+            }
+            if (!$foto_base64) {
+                $binario = file_get_contents($tmp_name);
+                $foto_base64 = 'data:' . $info_img['mime'] . ';base64,' . base64_encode($binario);
             }
         }
     }
 }
 
-if (empty($caminhos_salvos)) {
-    echo json_encode(['sucesso' => false, 'mensagem' => 'Envie pelo menos uma foto válida (.JPG, .PNG ou .WEBP) com até 2MB.']);
+if (!$foto_base64) {
+    echo json_encode(['sucesso' => false, 'mensagem' => 'Envie uma foto válida (.JPG, .PNG ou .WEBP).']);
     exit;
 }
-
-$foto_url = implode(',', $caminhos_salvos);
 
 // 4. Inserção no banco de dados
 try {
@@ -129,7 +140,7 @@ try {
         ':necessidades_especiais' => $necessidades_especiais,
         ':detalhe_especial'       => $detalhe_especial,
         ':descricao'              => $descricao,
-        ':foto_url'               => $foto_url,
+        ':foto_url'               => $foto_base64,
         ':cadastrado_por'         => $cadastrado_por
     ]);
 

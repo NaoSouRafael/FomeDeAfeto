@@ -136,7 +136,6 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
         }
         .close-btn { position: absolute; top: 15px; right: 20px; cursor: pointer; font-size: 22px; color: var(--text-muted); }
 
-        /* Botão Flutuante de Adicionar Animal */
         .fab-add-pet {
             position: fixed;
             bottom: 28px;

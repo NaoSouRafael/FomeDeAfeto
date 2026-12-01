@@ -324,13 +324,29 @@ function extrairListaFotos($raw_foto) {
                             </button>
 
                             <?php if ($eh_dono || $tipo_usuario === 'adm'): ?>
-                                <form action="excluir_animal.php" method="POST" onclick="event.stopPropagation();" onsubmit="return confirm('Tem certeza que deseja excluir esta postagem permanentemente?');" style="margin-top: 8px;">
-                                    <input type="hidden" name="animal_id" value="<?= $pet['id'] ?>">
-                                    <input type="hidden" name="origem" value="index.php">
-                                    <button type="submit" class="btn btn-outline" style="width: 100%; color: #d32f2f; border-color: #d32f2f; font-size: 13px;">
-                                        <?= $eh_dono ? '🗑️ Excluir Minha Postagem' : '🗑️ Remover Pet (ADM)' ?>
-                                    </button>
-                                </form>
+                                <div onclick="event.stopPropagation();" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 6px;">
+                                    <div style="display: flex; gap: 6px;">
+                                        <a href="editar_animal.php?id=<?= $pet['id'] ?>&origem=index.php" class="btn btn-outline" style="flex: 1; font-size: 12px; padding: 7px 10px;">
+                                            ✏️ Editar
+                                        </a>
+
+                                        <form action="marcar_adotado.php" method="POST" style="flex: 1; margin: 0;" onsubmit="return confirm('Confirmar que <?= htmlspecialchars(addslashes($pet['nome'])) ?> foi adotado(a)? Ele(a) sairá da lista de disponíveis.');">
+                                            <input type="hidden" name="animal_id" value="<?= $pet['id'] ?>">
+                                            <input type="hidden" name="origem" value="index.php">
+                                            <button type="submit" class="btn btn-primary" style="width: 100%; font-size: 12px; padding: 7px 10px;">
+                                                🎉 Adotado!
+                                            </button>
+                                        </form>
+                                    </div>
+
+                                    <form action="excluir_animal.php" method="POST" style="margin: 0;" onsubmit="return confirm('Tem certeza que deseja excluir esta postagem permanentemente?');">
+                                        <input type="hidden" name="animal_id" value="<?= $pet['id'] ?>">
+                                        <input type="hidden" name="origem" value="index.php">
+                                        <button type="submit" class="btn btn-outline" style="width: 100%; color: #d32f2f; border-color: #d32f2f; font-size: 12px; padding: 6px 10px;">
+                                            🗑️ Excluir Postagem
+                                        </button>
+                                    </form>
+                                </div>
                             <?php endif; ?>
                         </div>
                     </div>

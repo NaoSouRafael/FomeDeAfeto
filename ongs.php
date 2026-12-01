@@ -71,12 +71,14 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
         }
 
         .ong-img { 
-            width: 190px; 
-            min-width: 190px;
+            width: 210px; 
+            min-width: 210px;
             height: 100%;
             min-height: 220px;
-            object-fit: cover; 
-            background-color: #eee; 
+            object-fit: contain;       /* Mostra a logo inteira sem cortar */
+            background-color: #FFFFFF; /* Fundo limpo para combinar com a logo */
+            padding: 14px;             /* Respiro para não encostar nas bordas */
+            border-right: 1px solid var(--border-color);
             display: block;
         }
 

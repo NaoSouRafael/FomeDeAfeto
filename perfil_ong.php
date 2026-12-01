@@ -63,12 +63,13 @@ function extrairListaFotos($raw_foto) {
         }
 
         .ong-profile-logo {
-            width: 160px;
-            height: 160px;
+            width: 180px;
+            height: 180px;
             border-radius: 14px;
-            object-fit: cover;
+            object-fit: contain;       /* Ajusta a imagem inteira dentro da caixa */
+            padding: 12px;
             border: 2px solid var(--border-color);
-            background: #f5f5f5;
+            background-color: #FFFFFF;
             flex-shrink: 0;
         }
 

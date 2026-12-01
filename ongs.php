@@ -26,6 +26,7 @@ try {
 }
 
 $usuario_logado = $_SESSION['usuario_nome'] ?? null;
+$tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -134,14 +135,48 @@ $usuario_logado = $_SESSION['usuario_nome'] ?? null;
             width: 90%; max-width: 420px; position: relative; box-shadow: var(--shadow);
         }
         .close-btn { position: absolute; top: 15px; right: 20px; cursor: pointer; font-size: 22px; color: var(--text-muted); }
+
+        /* Botão Flutuante de Adicionar Animal */
+        .fab-add-pet {
+            position: fixed;
+            bottom: 28px;
+            right: 28px;
+            background-color: var(--primary, #2e7d32);
+            color: #ffffff;
+            padding: 14px 22px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+            z-index: 999;
+            transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .fab-add-pet:hover {
+            background-color: var(--secondary, #1b5e20);
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+        }
+
+        .fab-add-pet .fab-icon {
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        @media (max-width: 600px) {
+            .fab-add-pet {
+                bottom: 20px;
+                right: 20px;
+                padding: 12px 18px;
+                font-size: 14px;
+            }
+        }
     </style>
 </head>
-<?php if ($usuario_logado): ?>
-    <a href="cadastroAnimais.html" class="fab-add-pet" title="Cadastrar novo animal para adoção">
-        <span class="fab-icon">+</span>
-        <span>Adicionar Pet</span>
-    </a>
-<?php endif; ?>
 <body>
 
     <header>
@@ -156,7 +191,9 @@ $usuario_logado = $_SESSION['usuario_nome'] ?? null;
             <a href="index.php" class="btn btn-primary">🐾 Animais</a>
             
             <?php if ($usuario_logado): ?>
-                <a href="cadastroAnimais.html" class="btn btn-outline">+ Cadastrar Pet</a>
+                <?php if ($tipo_usuario === 'adm'): ?>
+                    <a href="admin.php" class="btn btn-primary" style="background-color: #c2185b; border-color: #c2185b;">⚙️ Painel ADM</a>
+                <?php endif; ?>
                 <span style="font-size: 14px; font-weight: 600;">Olá, <?= htmlspecialchars(explode(' ', $usuario_logado)[0]) ?></span>
                 <a href="logout.php" class="btn btn-outline" style="color: #d32f2f; border-color: #d32f2f;">Sair</a>
             <?php else: ?>
@@ -216,7 +253,7 @@ $usuario_logado = $_SESSION['usuario_nome'] ?? null;
                 </div>
             <?php endforeach; ?>
 
-            <!-- ONGs Fixas de Demonstração (aparecem quando não há busca filtrando fora) -->
+            <!-- ONGs Fixas de Demonstração -->
             <?php if ($busca === ''): ?>
                 <div class="ong-card">
                     <img src="fotos/PatasResgatadas.png" alt="Logo da Patas Resgatadas" class="ong-img">
@@ -338,6 +375,14 @@ $usuario_logado = $_SESSION['usuario_nome'] ?? null;
             </div>
         </div>
     </div>
+
+    <!-- Botão Flutuante (Aparece apenas quando está logado) -->
+    <?php if ($usuario_logado): ?>
+        <a href="cadastroAnimais.html" class="fab-add-pet" title="Cadastrar novo animal para adoção">
+            <span class="fab-icon">+</span>
+            <span>Adicionar Pet</span>
+        </a>
+    <?php endif; ?>
 
     <script>
         function abrirLogin() { document.getElementById('modalLogin').style.display = 'flex'; }

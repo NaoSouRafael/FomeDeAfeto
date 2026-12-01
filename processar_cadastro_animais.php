@@ -22,7 +22,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                               ? trim($_POST['detalhe_especial'])
                               : null;
 
-    $cadastrado_por = $_SESSION['usuario_id'] ?? null;
+    // Garante que o ID do usuário logado realmente existe no banco antes de vincular
+    $cadastrado_por = null;
+    if (!empty($_SESSION['usuario_id'])) {
+        $checkUser = $pdo->prepare("SELECT id FROM usuarios WHERE id = :id LIMIT 1");
+        $checkUser->execute([':id' => $_SESSION['usuario_id']]);
+        if ($checkUser->fetch()) {
+            $cadastrado_por = $_SESSION['usuario_id'];
+        }
+    }
 
     // 2. Validações básicas e de ENUM
     $especies_validas = ['cachorro', 'gato', 'outro'];
@@ -39,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // 3. Upload seguro de múltiplas fotos
+    // 3. Upload seguro usando getimagesize (100% compatível com Render/Linux)
     $caminhos_salvos = [];
     if (isset($_FILES['fotos']) && !empty($_FILES['fotos']['name'][0])) {
         $diretorio_uploads = 'uploads/animais/';
@@ -48,19 +56,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $extensoes_permitidas = ['jpg', 'jpeg', 'png', 'webp'];
-        $mimes_permitidos     = ['image/jpeg', 'image/png', 'image/webp'];
         $total_arquivos       = count($_FILES['fotos']['name']);
 
         for ($i = 0; $i < $total_arquivos; $i++) {
             if ($_FILES['fotos']['error'][$i] === UPLOAD_ERR_OK) {
                 $tmp_name = $_FILES['fotos']['tmp_name'][$i];
                 $extensao = strtolower(pathinfo($_FILES['fotos']['name'][$i], PATHINFO_EXTENSION));
+                $info_img = @getimagesize($tmp_name);
 
-                $finfo = finfo_open(FILEINFO_MIME_TYPE);
-                $mime_real = finfo_file($finfo, $tmp_name);
-                finfo_close($finfo);
-
-                if (in_array($extensao, $extensoes_permitidas) && in_array($mime_real, $mimes_permitidos)) {
+                if ($info_img !== false && in_array($extensao, $extensoes_permitidas)) {
                     $nome_arquivo = uniqid('pet_', true) . '.' . $extensao;
                     $destino = $diretorio_uploads . $nome_arquivo;
 
@@ -112,14 +116,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         echo "<script>
                 alert('Animal cadastrado para adoção com sucesso!');
-                window.location.href = 'index.html';
+                window.location.href = 'index.php';
               </script>";
         exit;
 
     } catch (PDOException $e) {
-        echo "Erro ao cadastrar animal: " . $e->getMessage();
+        $erro_msg = addslashes($e->getMessage());
+        echo "<script>alert('Erro SQL ao cadastrar animal: {$erro_msg}'); window.history.back();</script>";
+        exit;
     }
 } else {
     header('Location: cadastroAnimais.html');
     exit;
-}   
+}

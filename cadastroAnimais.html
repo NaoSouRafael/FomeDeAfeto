@@ -117,7 +117,7 @@
     <header>
         <a href="index.php" class="logo">🐾 Fome de Afeto</a>
         <div>
-            <a href="ongs.php" class="btn btn-outline">Voltar ao Painel</a>
+            <a href="index.php" class="btn btn-outline">Voltar ao Início</a>
         </div>
     </header>
 
@@ -125,7 +125,7 @@
         <h2 style="margin-bottom: 8px; color: var(--primary, #2e7d32);">Cadastrar Animal para Adoção</h2>
         <p style="margin-bottom: 25px; color: var(--text-muted, #6c757d); font-size: 14px;">Preencha os detalhes do pet para publicá-lo na plataforma.</p>
 
-        <form action="processar_cadastro_animal.php" method="POST" enctype="multipart/form-data">
+        <form id="form-cadastro-animal" enctype="multipart/form-data">
             
             <!-- DADOS BÁSICOS -->
             <div class="section-title">Informações Principais</div>
@@ -228,12 +228,12 @@
             <div class="form-group">
                 <label for="fotos">Fotos (Selecione 1 ou mais) *</label>
                 <input type="file" id="fotos" name="fotos[]" accept="image/png, image/jpeg, image/webp" multiple required onchange="previewImagens(this)">
-                <span class="texto-ajuda">Envie imagens nítidas nos formatos .JPG, .PNG ou .WEBP.</span>
+                <span class="texto-ajuda">Envie imagens nítidas nos formatos .JPG, .PNG ou .WEBP (até 2MB cada).</span>
                 
                 <div id="container-preview" class="preview-container"></div>
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 25px; padding: 12px; font-size: 16px;">
+            <button type="submit" id="btn-publicar" class="btn btn-primary" style="width: 100%; margin-top: 25px; padding: 12px; font-size: 16px;">
                 Publicar Animal para Adoção
             </button>
 
@@ -274,13 +274,55 @@
             }
         }
 
+        // Envio em segundo plano sem sair da página
+        document.getElementById('form-cadastro-animal').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const btn = document.getElementById('btn-publicar');
+            const textoOriginal = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Publicando...';
+
+            const formData = new FormData(this);
+
+            try {
+                const resposta = await fetch('processar_cadastro_animal.php', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const textoBruto = await resposta.text();
+                let dados;
+
+                try {
+                    dados = JSON.parse(textoBruto);
+                } catch (err) {
+                    alert('Erro inesperado no servidor:\n' + textoBruto);
+                    btn.disabled = false;
+                    btn.textContent = textoOriginal;
+                    return;
+                }
+
+                alert(dados.mensagem);
+
+                if (dados.sucesso) {
+                    window.location.href = 'index.php';
+                } else {
+                    btn.disabled = false;
+                    btn.textContent = textoOriginal;
+                }
+            } catch (erro) {
+                alert('Falha de conexão ao tentar cadastrar o animal.');
+                btn.disabled = false;
+                btn.textContent = textoOriginal;
+            }
+        });
+
         document.addEventListener('DOMContentLoaded', function() {
             const inputs = document.querySelectorAll('input, select, textarea');
-            
             inputs.forEach(input => {
                 input.addEventListener('input', () => input.setCustomValidity(''));
                 input.addEventListener('change', () => input.setCustomValidity(''));
-
                 input.addEventListener('invalid', function() {
                     if (this.validity.valueMissing) {
                         this.setCustomValidity('Por favor, preencha este campo.');

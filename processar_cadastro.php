@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {$tipo_raw      = $_POST['tipo_usuari
     $pref_raca     = !empty(trim($_POST['pref_raca'] ?? '')) ? trim($_POST['pref_raca']) : null;
     $pref_cor      = !empty(trim($_POST['pref_cor'] ?? '')) ? trim($_POST['pref_cor']) : null;
 
-    if (!$email || empty($senha_pura) \vert{}\vert{} empty($nome)) {
+    if (!$email || empty($senha_pura) || empty($nome)) {
         echo "<script>alert('Por favor, preencha todos os campos obrigatórios com um e-mail válido.'); window.history.back();</script>";
         exit;
     }

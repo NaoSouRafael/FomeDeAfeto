@@ -227,11 +227,7 @@ function extrairListaFotos($raw_foto) {
             <a href="ongs.php" class="btn btn-primary">🏠 ONGs</a>
 
             <?php if ($usuario_logado): ?>
-                <?php if ($tipo_usuario === 'adm'): ?>
-                    <a href="admin.php" class="btn btn-primary" style="background-color: #c2185b; border-color: #c2185b;">⚙️ Painel ADM</a>
-                <?php endif; ?>
-                <span style="font-size: 14px; font-weight: 700;">Olá, <?= htmlspecialchars(explode(' ', $usuario_logado)[0]) ?></span>
-                <a href="logout.php" class="btn btn-outline" style="color: #d32f2f; border-color: #d32f2f;">Sair</a>
+                <?php include 'includes/header_usuario.php'; ?>
             <?php else: ?>
                 <button class="btn btn-outline" onclick="abrirLogin()">Login</button>
                 <a href="cadastroPessoas.html" class="btn btn-primary">Cadastrar</a>

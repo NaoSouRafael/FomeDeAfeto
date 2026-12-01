@@ -218,6 +218,9 @@ function extrairListaFotos($raw_foto) {
         <div style="display: flex; gap: 10px; align-items: center;">
             <a href="ongs.php" class="btn btn-outline">← Todas as ONGs</a>
             <a href="index.php" class="btn btn-primary">🐾 Início</a>
+            <?php if ($usuario_logado): ?>
+                <?php include 'includes/header_usuario.php'; ?>
+            <?php endif; ?>
         </div>
     </header>
 

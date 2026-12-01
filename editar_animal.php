@@ -62,6 +62,8 @@ function fotoAnimalParaBase64($tmp_name, $mime) {
     return 'data:image/jpeg;base64,' . base64_encode($dados_binarios);
 }
 
+$fotos_atuais = !empty($pet['foto_url']) ? array_values(array_filter(explode('|', $pet['foto_url']))) : [];
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nome             = trim($_POST['nome_pet'] ?? '');
     $especie          = trim($_POST['especie'] ?? '');
@@ -86,11 +88,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    $foto_url = $pet['foto_url'];
-    $novas_fotos = [];
+    $indices_manter = isset($_POST['manter_fotos']) && is_array($_POST['manter_fotos'])
+                        ? array_map('intval', $_POST['manter_fotos'])
+                        : [];
+    $lista_final = [];
+    foreach ($fotos_atuais as $idx => $url_existente) {
+        if (in_array($idx, $indices_manter, true)) {
+            $lista_final[] = $url_existente;
+        }
+    }
 
     if (isset($_FILES['fotos']) && is_array($_FILES['fotos']['tmp_name'])) {
         foreach ($_FILES['fotos']['tmp_name'] as $idx => $tmp_name) {
+            if (count($lista_final) >= 5) {
+                break;
+            }
             if ($_FILES['fotos']['error'][$idx] === UPLOAD_ERR_OK && is_uploaded_file($tmp_name)) {
                 $info_img = @getimagesize($tmp_name);
                 if ($info_img === false) {
@@ -105,19 +117,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $binario    = file_get_contents($tmp_name);
                     $convertida = 'data:' . $info_img['mime'] . ';base64,' . base64_encode($binario);
                 }
-                $novas_fotos[] = $convertida;
+                $lista_final[] = $convertida;
             }
         }
     }
 
-    if (!empty($novas_fotos)) {
-        $modo_fotos = $_POST['modo_fotos'] ?? 'substituir';
-        if ($modo_fotos === 'adicionar' && !empty($foto_url)) {
-            $foto_url = $foto_url . '|' . implode('|', $novas_fotos);
-        } else {
-            $foto_url = implode('|', $novas_fotos);
-        }
+    if (empty($lista_final)) {
+        echo "<script>alert('O animal precisa ter pelo menos 1 foto.'); window.history.back();</script>";
+        exit;
     }
+
+    $foto_url = implode('|', array_slice($lista_final, 0, 5));
 
     try {
         $sql = "UPDATE animais SET
@@ -156,8 +166,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 }
-
-$fotos_atuais = !empty($pet['foto_url']) ? array_filter(explode('|', $pet['foto_url'])) : [];
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -219,14 +227,22 @@ $fotos_atuais = !empty($pet['foto_url']) ? array_filter(explode('|', $pet['foto_
 
         .preview-container {
             display: flex;
-            gap: 10px;
+            gap: 12px;
             margin-top: 10px;
             flex-wrap: wrap;
         }
 
+        .foto-box {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
         .preview-img {
-            width: 85px;
-            height: 85px;
+            width: 90px;
+            height: 90px;
             object-fit: cover;
             border-radius: 10px;
             border: 1.5px solid var(--border-color);
@@ -252,7 +268,7 @@ $fotos_atuais = !empty($pet['foto_url']) ? array_filter(explode('|', $pet['foto_
             Editar Anúncio: <?= htmlspecialchars($pet['nome']) ?>
         </h2>
         <p style="margin-bottom: 22px; color: var(--text-muted); font-size: 14px;">
-            Atualize os dados, fotos ou o status de adoção deste animal.
+            Atualize os dados, fotos (até 5) ou o status de adoção deste animal.
         </p>
 
         <form action="editar_animal.php" method="POST" enctype="multipart/form-data">
@@ -356,32 +372,30 @@ $fotos_atuais = !empty($pet['foto_url']) ? array_filter(explode('|', $pet['foto_
                 <textarea id="descricao" name="descricao" rows="4" required><?= htmlspecialchars($pet['descricao']) ?></textarea>
             </div>
 
-            <div class="section-title">Fotos do Pet</div>
+            <div class="section-title">Fotos do Pet (Máximo 5 no total)</div>
 
             <?php if (!empty($fotos_atuais)): ?>
-                <div style="margin-bottom: 12px;">
-                    <span style="font-size: 13px; font-weight: 700; color: var(--text-muted);">Fotos atuais:</span>
+                <div style="margin-bottom: 14px;">
+                    <span style="font-size: 13px; font-weight: 700; color: var(--text-muted);">
+                        Fotos atuais (desmarque a caixinha abaixo da foto se quiser removê-la):
+                    </span>
                     <div class="preview-container">
-                        <?php foreach ($fotos_atuais as $f): ?>
-                            <img src="<?= htmlspecialchars($f) ?>" class="preview-img" alt="Foto atual">
+                        <?php foreach ($fotos_atuais as $idx => $f): ?>
+                            <label class="foto-box" style="cursor: pointer;">
+                                <img src="<?= htmlspecialchars($f) ?>" class="preview-img" alt="Foto atual">
+                                <span style="font-size: 12px; font-weight: 600;">
+                                    <input type="checkbox" name="manter_fotos[]" value="<?= $idx ?>" checked onchange="atualizarContadorEdicao()"> Manter
+                                </span>
+                            </label>
                         <?php endforeach; ?>
                     </div>
                 </div>
             <?php endif; ?>
 
             <div class="form-group">
-                <label for="fotos">Enviar Novas Fotos (Opcional — deixe vazio para manter as atuais)</label>
-                <input type="file" id="fotos" name="fotos[]" accept="image/png, image/jpeg, image/webp" multiple onchange="previewImagens(this)">
-
-                <div style="margin-top: 10px; display: flex; gap: 16px; font-size: 13px;">
-                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
-                        <input type="radio" name="modo_fotos" value="substituir" checked> Substituir fotos antigas
-                    </label>
-                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
-                        <input type="radio" name="modo_fotos" value="adicionar"> Adicionar às fotos atuais
-                    </label>
-                </div>
-
+                <label for="fotos">Adicionar Novas Fotos (Você pode selecionar várias ou adicionar uma por vez):</label>
+                <input type="file" id="fotos" name="fotos[]" accept="image/png, image/jpeg, image/webp" multiple onchange="gerenciarNovasFotos(this)">
+                <div id="contador-fotos-edicao" style="font-size: 13px; font-weight: 700; color: var(--primary); margin-top: 6px;"></div>
                 <div id="container-preview" class="preview-container"></div>
             </div>
 
@@ -396,6 +410,70 @@ $fotos_atuais = !empty($pet['foto_url']) ? array_filter(explode('|', $pet['foto_
     </footer>
 
     <script>
+        const dtNovas = new DataTransfer();
+        const MAX_TOTAL_FOTOS = 5;
+
+        function contarFotosMantidas() {
+            return document.querySelectorAll('input[name="manter_fotos[]"]:checked').length;
+        }
+
+        function atualizarContadorEdicao() {
+            const total = contarFotosMantidas() + dtNovas.files.length;
+            const el = document.getElementById('contador-fotos-edicao');
+            el.textContent = `Total: ${total} de ${MAX_TOTAL_FOTOS} fotos`;
+        }
+
+        function gerenciarNovasFotos(input) {
+            const arquivos = Array.from(input.files);
+            for (const arq of arquivos) {
+                if (!arq.type.match('image.*')) continue;
+                if (contarFotosMantidas() + dtNovas.items.length >= MAX_TOTAL_FOTOS) {
+                    alert('Limite máximo de 5 fotos atingido. Desmarque alguma foto atual se quiser trocar.');
+                    break;
+                }
+                dtNovas.items.add(arq);
+            }
+            input.files = dtNovas.files;
+            renderizarNovasPreviews();
+        }
+
+        function removerNovaFoto(index) {
+            dtNovas.items.remove(index);
+            document.getElementById('fotos').files = dtNovas.files;
+            renderizarNovasPreviews();
+        }
+
+        function renderizarNovasPreviews() {
+            const container = document.getElementById('container-preview');
+            container.innerHTML = '';
+            atualizarContadorEdicao();
+
+            Array.from(dtNovas.files).forEach((file, idx) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'foto-box';
+
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.className = 'preview-img';
+
+                    const btnDel = document.createElement('button');
+                    btnDel.type = 'button';
+                    btnDel.textContent = '×';
+                    btnDel.onclick = () => removerNovaFoto(idx);
+                    btnDel.style.cssText = 'position:absolute; top:-6px; right:-6px; background:#d32f2f; color:#fff; border:none; border-radius:50%; width:22px; height:22px; font-weight:bold; cursor:pointer; line-height:20px;';
+
+                    wrapper.appendChild(img);
+                    wrapper.appendChild(btnDel);
+                    container.appendChild(wrapper);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        atualizarContadorEdicao();
+
         function toggleNecessidadesEspeciais(checkbox) {
             const campoEspecial = document.getElementById('campo-detalhe-especial');
             const inputDetalhe = document.getElementById('detalhe_especial');
@@ -406,26 +484,6 @@ $fotos_atuais = !empty($pet['foto_url']) ? array_filter(explode('|', $pet['foto_
                 campoEspecial.style.display = 'none';
                 inputDetalhe.removeAttribute('required');
                 inputDetalhe.value = '';
-            }
-        }
-
-        function previewImagens(input) {
-            const previewContainer = document.getElementById('container-preview');
-            previewContainer.innerHTML = '';
-
-            if (input.files) {
-                Array.from(input.files).forEach(file => {
-                    if (file.type.match('image.*')) {
-                        const reader = new FileReader();
-                        reader.onload = function(e) {
-                            const img = document.createElement('img');
-                            img.src = e.target.result;
-                            img.className = 'preview-img';
-                            previewContainer.appendChild(img);
-                        }
-                        reader.readAsDataURL(file);
-                    }
-                });
             }
         }
     </script>

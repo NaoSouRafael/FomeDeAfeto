@@ -7,7 +7,7 @@ $animais = [];
 
 try {
     if ($busca !== '') {
-        $sql = "SELECT a.*, u.nome AS nome_responsavel, u.telefone AS telefone_responsavel, u.email AS email_responsavel
+        $sql = "SELECT a.*, u.nome AS nome_responsavel, u.telefone AS telefone_responsavel, u.email AS email_responsavel, u.tipo AS tipo_responsavel
                 FROM animais a
                 LEFT JOIN usuarios u ON a.cadastrado_por = u.id
                 WHERE a.status = 'disponivel'
@@ -16,7 +16,7 @@ try {
         $stmt = $pdo->prepare($sql);
         $stmt->execute([':busca' => "%$busca%"]);
     } else {
-        $sql = "SELECT a.*, u.nome AS nome_responsavel, u.telefone AS telefone_responsavel, u.email AS email_responsavel
+        $sql = "SELECT a.*, u.nome AS nome_responsavel, u.telefone AS telefone_responsavel, u.email AS email_responsavel, u.tipo AS tipo_responsavel
                 FROM animais a
                 LEFT JOIN usuarios u ON a.cadastrado_por = u.id
                 WHERE a.status = 'disponivel'
@@ -30,6 +30,18 @@ try {
 
 $usuario_logado = $_SESSION['usuario_nome'] ?? null;
 $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
+
+function extrairListaFotos($raw_foto) {
+    if (empty($raw_foto)) return ['fotos/bolt.jpg'];
+    if (strpos($raw_foto, '|') !== false) {
+        return array_filter(explode('|', $raw_foto));
+    }
+    if (strpos($raw_foto, 'data:image') === 0) {
+        return [$raw_foto];
+    }
+    $lista = array_filter(explode(',', $raw_foto));
+    return !empty($lista) ? $lista : ['fotos/bolt.jpg'];
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -63,12 +75,23 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
             border: 1px solid var(--border-color);
             display: flex;
             flex-direction: column;
-            transition: transform 0.2s;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
         }
 
-        .animal-card:hover { transform: translateY(-3px); }
+        .animal-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+        }
 
-        .animal-img { width: 100%; height: 210px; object-fit: cover; background-color: #eee; }
+        .animal-img-wrapper { position: relative; }
+        .animal-img { width: 100%; height: 210px; object-fit: cover; background-color: #eee; display: block; }
+        .badge-fotos {
+            position: absolute; bottom: 10px; right: 10px;
+            background: rgba(0,0,0,0.68); color: #fff;
+            font-size: 11px; padding: 3px 9px; border-radius: 12px;
+        }
+
         .animal-body { padding: 18px; display: flex; flex-direction: column; flex: 1; }
         .animal-title { font-size: 20px; margin-bottom: 8px; }
         
@@ -79,19 +102,117 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
             text-transform: capitalize;
         }
 
-        .animal-desc { font-size: 14px; color: var(--text-muted); margin-bottom: 18px; flex: 1; }
+        .animal-desc {
+            font-size: 14px; color: var(--text-muted); margin-bottom: 18px; flex: 1;
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+        }
 
+        /* Modais Gerais */
         .modal {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center;
-            z-index: 1000;
+            background-color: rgba(0,0,0,0.65); justify-content: center; align-items: center;
+            z-index: 1000; padding: 16px;
         }
         .modal-content {
             background-color: var(--bg-card); padding: 30px; border-radius: var(--radius);
-            width: 90%; max-width: 420px; position: relative; box-shadow: var(--shadow);
+            width: 100%; max-width: 420px; position: relative; box-shadow: var(--shadow);
         }
-        .close-btn { position: absolute; top: 15px; right: 20px; cursor: pointer; font-size: 22px; color: var(--text-muted); }
+        .close-btn { position: absolute; top: 14px; right: 18px; cursor: pointer; font-size: 26px; color: var(--text-muted); line-height: 1; z-index: 10; }
 
+        /* Modal Completo de Detalhes do Animal */
+        .modal-pet-details {
+            max-width: 860px;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 26px;
+        }
+
+        .pet-detail-gallery {
+            background: #141414;
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+            margin-bottom: 22px;
+            position: relative;
+        }
+
+        .pet-detail-gallery img.main-photo {
+            max-width: 100%;
+            max-height: 62vh;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            border-radius: 6px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .gallery-thumbs {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .gallery-thumbs img {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 6px;
+            cursor: pointer;
+            opacity: 0.6;
+            border: 2px solid transparent;
+            transition: opacity 0.2s, border-color 0.2s;
+        }
+
+        .gallery-thumbs img.active,
+        .gallery-thumbs img:hover {
+            opacity: 1;
+            border-color: #4caf50;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .info-item {
+            background: #f8f9fa;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            font-size: 13px;
+        }
+
+        .info-item strong {
+            display: block;
+            color: var(--text-muted);
+            font-size: 11px;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+
+        .health-badges {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 14px 0;
+        }
+
+        .health-pill {
+            font-size: 13px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        .health-yes { background: #e8f5e9; color: #2e7d32; }
+        .health-no  { background: #f1f3f5; color: #868e96; }
+        .health-warn { background: #fff3e0; color: #e65100; }
+
+        /* Botão Flutuante */
         .fab-add-pet {
             position: fixed;
             bottom: 28px;
@@ -117,18 +238,10 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
         }
 
-        .fab-add-pet .fab-icon {
-            font-size: 20px;
-            line-height: 1;
-        }
+        .fab-add-pet .fab-icon { font-size: 20px; line-height: 1; }
 
         @media (max-width: 600px) {
-            .fab-add-pet {
-                bottom: 20px;
-                right: 20px;
-                padding: 12px 18px;
-                font-size: 14px;
-            }
+            .fab-add-pet { bottom: 20px; right: 20px; padding: 12px 18px; font-size: 14px; }
         }
     </style>
 </head>
@@ -172,16 +285,39 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
             <?php if (!empty($animais)): ?>
                 <?php foreach ($animais as $pet): ?>
                     <?php 
-                        $raw_foto = $pet['foto_url'] ?? '';
-                        if (strpos($raw_foto, 'data:image') === 0) {
-                            $foto_principal = $raw_foto;
-                        } else {
-                            $fotos = explode(',', $raw_foto);
-                            $foto_principal = !empty($fotos[0]) ? $fotos[0] : 'fotos/bolt.jpg';
-                        }
+                        $lista_fotos = extrairListaFotos($pet['foto_url'] ?? '');
+                        $foto_principal = $lista_fotos[0];
+
+                        $dados_pet_json = htmlspecialchars(json_encode([
+                            'id'                     => $pet['id'],
+                            'nome'                   => $pet['nome'],
+                            'especie'                => $pet['especie'],
+                            'raca'                   => $pet['raca'] ?: 'SRD (Sem Raça Definida)',
+                            'sexo'                   => $pet['sexo'],
+                            'porte'                  => $pet['porte'],
+                            'idade_aproximada'       => $pet['idade_aproximada'],
+                            'cor'                    => $pet['cor'],
+                            'castrado'               => (int)$pet['castrado'],
+                            'vacinado'               => (int)$pet['vacinado'],
+                            'desvermifugado'         => (int)$pet['desvermifugado'],
+                            'necessidades_especiais' => (int)$pet['necessidades_especiais'],
+                            'detalhe_especial'       => $pet['detalhe_especial'] ?? '',
+                            'descricao'              => $pet['descricao'],
+                            'fotos'                  => array_values($lista_fotos),
+                            'responsavel'            => $pet['nome_responsavel'] ?? 'Abrigo / Protetor Parceiro',
+                            'telefone'               => $pet['telefone_responsavel'] ?? 'Não informado',
+                            'email'                  => $pet['email_responsavel'] ?? 'Não informado',
+                            'cadastrado_por'         => $pet['cadastrado_por'],
+                            'tipo_responsavel'       => $pet['tipo_responsavel'] ?? ''
+                        ]), ENT_QUOTES, 'UTF-8');
                     ?>
-                    <div class="animal-card">
-                        <img src="<?= htmlspecialchars($foto_principal) ?>" alt="Foto de <?= htmlspecialchars($pet['nome']) ?>" class="animal-img">
+                    <div class="animal-card" onclick='abrirDetalhesPet(<?= $dados_pet_json ?>)'>
+                        <div class="animal-img-wrapper">
+                            <img src="<?= htmlspecialchars($foto_principal) ?>" alt="Foto de <?= htmlspecialchars($pet['nome']) ?>" class="animal-img">
+                            <?php if (count($lista_fotos) > 1): ?>
+                                <span class="badge-fotos">📷 <?= count($lista_fotos) ?> fotos</span>
+                            <?php endif; ?>
+                        </div>
                         <div class="animal-body">
                             <h2 class="animal-title"><?= htmlspecialchars($pet['nome']) ?></h2>
                             <div class="animal-tags">
@@ -195,21 +331,12 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
                                 <?php endif; ?>
                             </div>
                             <p class="animal-desc"><?= nl2br(htmlspecialchars($pet['descricao'])) ?></p>
-                            <button 
-                                type="button" 
-                                class="btn btn-primary" 
-                                style="width: 100%;"
-                                onclick="abrirAdocao(
-                                    '<?= htmlspecialchars(addslashes($pet['nome'])) ?>',
-                                    '<?= htmlspecialchars(addslashes($pet['nome_responsavel'] ?? 'Abrigo / Protetor Parceiro')) ?>',
-                                    '<?= htmlspecialchars(addslashes($pet['telefone_responsavel'] ?? 'Não informado')) ?>',
-                                    '<?= htmlspecialchars(addslashes($pet['email_responsavel'] ?? 'Não informado')) ?>'
-                                )">
-                                Quero Adotar / Contato
+                            <button type="button" class="btn btn-primary" style="width: 100%;">
+                                Ver Ficha Completa & Fotos
                             </button>
 
                             <?php if ($tipo_usuario === 'adm'): ?>
-                                <form action="admin.php" method="POST" onsubmit="return confirm('Excluir este animal permanentemente?');" style="margin-top: 8px;">
+                                <form action="admin.php" method="POST" onclick="event.stopPropagation();" onsubmit="return confirm('Excluir este animal permanentemente?');" style="margin-top: 8px;">
                                     <input type="hidden" name="acao" value="excluir_animal">
                                     <input type="hidden" name="animal_id" value="<?= $pet['id'] ?>">
                                     <button type="submit" class="btn btn-outline" style="width: 100%; color: #d32f2f; border-color: #d32f2f; font-size: 13px;">
@@ -228,6 +355,53 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
                     <a href="cadastroAnimais.html" class="btn btn-primary">Cadastrar o primeiro pet</a>
                 </div>
             <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- Modal Detalhes Completos do Pet + Foto em Resolução Original -->
+    <div id="modalDetalhesPet" class="modal">
+        <div class="modal-content modal-pet-details">
+            <span class="close-btn" onclick="fecharDetalhesPet()">&times;</span>
+
+            <!-- Galeria em Resolução Original -->
+            <div class="pet-detail-gallery">
+                <img id="detalhe-foto-principal" src="" alt="Foto em resolução original" class="main-photo">
+                <div id="detalhe-thumbs" class="gallery-thumbs"></div>
+                <a id="detalhe-abrir-aba" href="#" target="_blank" style="display: inline-block; margin-top: 8px; color: #a5d6a7; font-size: 12px; text-decoration: underline;">
+                    🔍 Abrir imagem em tamanho real em nova aba
+                </a>
+            </div>
+
+            <h2 id="detalhe-nome" style="font-size: 26px; color: var(--primary); margin-bottom: 6px;"></h2>
+
+            <!-- Ficha Técnica Completa -->
+            <div class="info-grid">
+                <div class="info-item"><strong>Espécie</strong><span id="detalhe-especie"></span></div>
+                <div class="info-item"><strong>Raça</strong><span id="detalhe-raca"></span></div>
+                <div class="info-item"><strong>Sexo</strong><span id="detalhe-sexo"></span></div>
+                <div class="info-item"><strong>Porte</strong><span id="detalhe-porte"></span></div>
+                <div class="info-item"><strong>Idade Aproximada</strong><span id="detalhe-idade"></span></div>
+                <div class="info-item"><strong>Cor Predominante</strong><span id="detalhe-cor"></span></div>
+            </div>
+
+            <!-- Condições de Saúde -->
+            <h4 style="font-size: 14px; margin-top: 14px; color: var(--text-main);">Condições de Saúde:</h4>
+            <div id="detalhe-saude" class="health-badges"></div>
+            <div id="detalhe-especial-box" style="display: none; background: #fff3e0; border-left: 4px solid #ef6c00; padding: 10px 14px; border-radius: 6px; font-size: 14px; margin-bottom: 14px;">
+                <strong>Necessidade Especial:</strong> <span id="detalhe-especial-texto"></span>
+            </div>
+
+            <!-- História e Temperamento -->
+            <h4 style="font-size: 14px; margin-top: 16px; margin-bottom: 6px; color: var(--text-main);">Sobre o Animal (História e Temperamento):</h4>
+            <p id="detalhe-descricao" style="font-size: 14px; color: var(--text-muted); line-height: 1.6; white-space: pre-line; background: #f8f9fa; padding: 14px; border-radius: 8px; margin-bottom: 18px;"></p>
+
+            <!-- Dados de Adoção / Responsável -->
+            <div style="background: #e8f5e9; padding: 16px; border-radius: 8px; font-size: 14px; line-height: 1.8;">
+                <h4 style="margin-bottom: 6px; color: var(--secondary);">Quero Adotar — Contato do Responsável 🐾</h4>
+                <p><strong>Responsável / ONG:</strong> <span id="detalhe-responsavel"></span> <a id="detalhe-link-ong" href="#" style="display: none; margin-left: 8px; color: var(--primary); font-weight: 600; text-decoration: underline;">(Ver página da ONG)</a></p>
+                <p><strong>Telefone / WhatsApp:</strong> <span id="detalhe-telefone"></span></p>
+                <p><strong>E-mail:</strong> <span id="detalhe-email"></span></p>
+            </div>
         </div>
     </div>
 
@@ -255,23 +429,6 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
         </div>
     </div>
 
-    <!-- Modal Contato / Adoção -->
-    <div id="modalAdocao" class="modal">
-        <div class="modal-content">
-            <span class="close-btn" onclick="fecharAdocao()">&times;</span>
-            <h3 style="margin-bottom: 12px; color: var(--primary);">Adotar <span id="adocao-pet-nome"></span> 🐾</h3>
-            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 15px;">
-                Entre em contato com o responsável pelo pet para agendar uma visita ou entrevista de adoção:
-            </p>
-            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; font-size: 14px; line-height: 1.8;">
-                <p><strong>Responsável / ONG:</strong> <span id="adocao-responsavel"></span></p>
-                <p><strong>Telefone / WhatsApp:</strong> <span id="adocao-telefone"></span></p>
-                <p><strong>E-mail:</strong> <span id="adocao-email"></span></p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Botão Flutuante (Aparece apenas quando está logado) -->
     <?php if ($usuario_logado): ?>
         <a href="cadastroAnimais.html" class="fab-add-pet" title="Cadastrar novo animal para adoção">
             <span class="fab-icon">+</span>
@@ -280,30 +437,94 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
     <?php endif; ?>
 
     <script>
+        const mapTextos = {
+            cachorro: 'Cachorro', gato: 'Gato', outro: 'Outro',
+            macho: 'Macho', femea: 'Fêmea',
+            pequeno: 'Pequeno (Até 10kg)', medio: 'Médio (10kg a 25kg)', grande: 'Grande (Acima de 25kg)',
+            filhote: 'Filhote (Até 1 ano)', adulto: 'Adulto (1 a 7 anos)', idoso: 'Idoso (7+ anos)'
+        };
+
+        function abrirDetalhesPet(pet) {
+            document.getElementById('detalhe-nome').textContent = pet.nome;
+            document.getElementById('detalhe-especie').textContent = mapTextos[pet.especie] || pet.especie;
+            document.getElementById('detalhe-raca').textContent = pet.raca;
+            document.getElementById('detalhe-sexo').textContent = mapTextos[pet.sexo] || pet.sexo;
+            document.getElementById('detalhe-porte').textContent = mapTextos[pet.porte] || pet.porte;
+            document.getElementById('detalhe-idade').textContent = mapTextos[pet.idade_aproximada] || pet.idade_aproximada || 'Não informada';
+            document.getElementById('detalhe-cor').textContent = pet.cor;
+            document.getElementById('detalhe-descricao').textContent = pet.descricao;
+
+            // Saúde
+            const saudeContainer = document.getElementById('detalhe-saude');
+            saudeContainer.innerHTML = `
+                <span class="health-pill ${pet.castrado ? 'health-yes' : 'health-no'}">${pet.castrado ? '✔ Castrado(a)' : '✖ Não castrado(a)'}</span>
+                <span class="health-pill ${pet.vacinado ? 'health-yes' : 'health-no'}">${pet.vacinado ? '✔ Vacinas em dia' : '✖ Vacinas pendentes'}</span>
+                <span class="health-pill ${pet.desvermifugado ? 'health-yes' : 'health-no'}">${pet.desvermifugado ? '✔ Desvermifugado(a)' : '✖ Não desvermifugado(a)'}</span>
+                ${pet.necessidades_especiais ? '<span class="health-pill health-warn">⚠️ Necessidades Especiais</span>' : ''}
+            `;
+
+            const boxEspecial = document.getElementById('detalhe-especial-box');
+            if (pet.necessidades_especiais && pet.detalhe_especial) {
+                document.getElementById('detalhe-especial-texto').textContent = pet.detalhe_especial;
+                boxEspecial.style.display = 'block';
+            } else {
+                boxEspecial.style.display = 'none';
+            }
+
+            // Responsável
+            document.getElementById('detalhe-responsavel').textContent = pet.responsavel;
+            document.getElementById('detalhe-telefone').textContent = pet.telefone;
+            document.getElementById('detalhe-email').textContent = pet.email;
+
+            const linkOng = document.getElementById('detalhe-link-ong');
+            if (pet.tipo_responsavel === 'ong' && pet.cadastrado_por) {
+                linkOng.href = 'perfil_ong.php?id=' + pet.cadastrado_por;
+                linkOng.style.display = 'inline';
+            } else {
+                linkOng.style.display = 'none';
+            }
+
+            // Galeria de Fotos em Resolução Original
+            const mainPhoto = document.getElementById('detalhe-foto-principal');
+            const thumbsContainer = document.getElementById('detalhe-thumbs');
+            const linkNovaAba = document.getElementById('detalhe-abrir-aba');
+
+            thumbsContainer.innerHTML = '';
+            const fotos = pet.fotos && pet.fotos.length ? pet.fotos : ['fotos/bolt.jpg'];
+
+            function selecionarFoto(url, thumbEl) {
+                mainPhoto.src = url;
+                linkNovaAba.href = url;
+                document.querySelectorAll('#detalhe-thumbs img').forEach(t => t.classList.remove('active'));
+                if (thumbEl) thumbEl.classList.add('active');
+            }
+
+            selecionarFoto(fotos[0], null);
+
+            if (fotos.length > 1) {
+                fotos.forEach((fotoUrl, index) => {
+                    const thumb = document.createElement('img');
+                    thumb.src = fotoUrl;
+                    if (index === 0) thumb.classList.add('active');
+                    thumb.onclick = () => selecionarFoto(fotoUrl, thumb);
+                    thumbsContainer.appendChild(thumb);
+                });
+            }
+
+            document.getElementById('modalDetalhesPet').style.display = 'flex';
+        }
+
+        function fecharDetalhesPet() {
+            document.getElementById('modalDetalhesPet').style.display = 'none';
+        }
+
         function abrirLogin() { document.getElementById('modalLogin').style.display = 'flex'; }
         function fecharLogin() { document.getElementById('modalLogin').style.display = 'none'; }
 
-        function abrirAdocao(nomePet, responsavel, telefone, email) {
-            document.getElementById('adocao-pet-nome').textContent = nomePet;
-            document.getElementById('adocao-responsavel').textContent = responsavel;
-            document.getElementById('adocao-telefone').textContent = telefone;
-            document.getElementById('adocao-email').textContent = email;
-            document.getElementById('modalAdocao').style.display = 'flex';
-        }
-        function fecharAdocao() { document.getElementById('modalAdocao').style.display = 'none'; }
-
         window.onclick = function(event) {
             if (event.target === document.getElementById('modalLogin')) fecharLogin();
-            if (event.target === document.getElementById('modalAdocao')) fecharAdocao();
+            if (event.target === document.getElementById('modalDetalhesPet')) fecharDetalhesPet();
         };
-
-        document.querySelectorAll('input').forEach(input => {
-            input.addEventListener('invalid', function() {
-                if (this.validity.valueMissing) this.setCustomValidity('Por favor, preencha este campo.');
-                if (this.validity.typeMismatch && this.type === 'email') this.setCustomValidity('Por favor, informe um e-mail válido.');
-            });
-            input.addEventListener('input', function() { this.setCustomValidity(''); });
-        });
     </script>
 </body>
 </html>

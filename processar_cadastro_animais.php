@@ -52,8 +52,8 @@ if (
     exit;
 }
 
-// 3. Função para comprimir e converter imagem em Base64 (persistente no Render)
-function imagemParaBase64($tmp_name, $mime) {
+// 3. Processamento de todas as fotos enviadas mantendo resolução original (com otimização leve se > 1920px)
+function processarImagemOriginal($tmp_name, $mime) {
     switch ($mime) {
         case 'image/jpeg': $img = @imagecreatefromjpeg($tmp_name); break;
         case 'image/png':  $img = @imagecreatefrompng($tmp_name); break;
@@ -64,7 +64,7 @@ function imagemParaBase64($tmp_name, $mime) {
 
     $largura_orig = imagesx($img);
     $altura_orig  = imagesy($img);
-    $largura_max  = 800;
+    $largura_max  = 1920; // Mantém Full HD / resolução original sem estourar o pacote do MySQL
 
     if ($largura_orig > $largura_max) {
         $nova_largura = $largura_max;
@@ -76,42 +76,51 @@ function imagemParaBase64($tmp_name, $mime) {
     }
 
     ob_start();
-    imagejpeg($img, null, 75);
+    imagejpeg($img, null, 88);
     $dados_binarios = ob_get_clean();
     imagedestroy($img);
 
     return 'data:image/jpeg;base64,' . base64_encode($dados_binarios);
 }
 
-$foto_base64 = null;
+$fotos_base64 = [];
 if (isset($_FILES['fotos']) && !empty($_FILES['fotos']['name'][0])) {
-    $erro_upload = $_FILES['fotos']['error'][0];
+    $total = count($_FILES['fotos']['name']);
 
-    if ($erro_upload === UPLOAD_ERR_INI_SIZE || $erro_upload === UPLOAD_ERR_FORM_SIZE) {
-        echo json_encode(['sucesso' => false, 'mensagem' => 'A imagem é muito pesada (máximo 2MB).']);
-        exit;
-    }
+    for ($i = 0; $i < $total; $i++) {
+        $erro_upload = $_FILES['fotos']['error'][$i];
 
-    if ($erro_upload === UPLOAD_ERR_OK) {
-        $tmp_name = $_FILES['fotos']['tmp_name'][0];
-        $info_img = @getimagesize($tmp_name);
+        if ($erro_upload === UPLOAD_ERR_INI_SIZE || $erro_upload === UPLOAD_ERR_FORM_SIZE) {
+            echo json_encode(['sucesso' => false, 'mensagem' => 'Uma das imagens é muito pesada (máximo 2MB por foto).']);
+            exit;
+        }
 
-        if ($info_img !== false) {
-            if (function_exists('imagecreatefromjpeg')) {
-                $foto_base64 = imagemParaBase64($tmp_name, $info_img['mime']);
-            }
-            if (!$foto_base64) {
-                $binario = file_get_contents($tmp_name);
-                $foto_base64 = 'data:' . $info_img['mime'] . ';base64,' . base64_encode($binario);
+        if ($erro_upload === UPLOAD_ERR_OK) {
+            $tmp_name = $_FILES['fotos']['tmp_name'][$i];
+            $info_img = @getimagesize($tmp_name);
+
+            if ($info_img !== false) {
+                $convertida = false;
+                if (function_exists('imagecreatefromjpeg')) {
+                    $convertida = processarImagemOriginal($tmp_name, $info_img['mime']);
+                }
+                if (!$convertida) {
+                    $binario    = file_get_contents($tmp_name);
+                    $convertida = 'data:' . $info_img['mime'] . ';base64,' . base64_encode($binario);
+                }
+                $fotos_base64[] = $convertida;
             }
         }
     }
 }
 
-if (!$foto_base64) {
-    echo json_encode(['sucesso' => false, 'mensagem' => 'Envie uma foto válida (.JPG, .PNG ou .WEBP).']);
+if (empty($fotos_base64)) {
+    echo json_encode(['sucesso' => false, 'mensagem' => 'Envie pelo menos uma foto válida (.JPG, .PNG ou .WEBP).']);
     exit;
 }
+
+// Usa '|' como separador para não conflitar com a vírgula do 'data:image/...;base64,'
+$foto_url = implode('|', $fotos_base64);
 
 // 4. Inserção no banco de dados
 try {
@@ -140,7 +149,7 @@ try {
         ':necessidades_especiais' => $necessidades_especiais,
         ':detalhe_especial'       => $detalhe_especial,
         ':descricao'              => $descricao,
-        ':foto_url'               => $foto_base64,
+        ':foto_url'               => $foto_url,
         ':cadastrado_por'         => $cadastrado_por
     ]);
 

@@ -53,13 +53,12 @@ function extrairListaFotos($raw_foto) {
 
     <style>
         .search-box { display: flex; flex: 1; max-width: 420px; margin: 0 15px; }
-        .search-box input { border-radius: var(--radius) 0 0 var(--radius); }
-        .search-box button { border-radius: 0 var(--radius) var(--radius) 0; }
+        .search-box input { border-radius: 10px 0 0 10px; }
+        .search-box button { border-radius: 0 10px 10px 0; }
 
-        .auth-buttons { display: flex; gap: 10px; align-items: center; }
+        .auth-buttons { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
-        .container { max-width: 1100px; margin: 40px auto; padding: 0 20px; }
-        .hero-title { text-align: center; margin-bottom: 30px; font-size: 28px; color: var(--text-main); }
+        .container { max-width: 1120px; width: 100%; margin: 32px auto; padding: 0 20px; }
 
         .animals-grid {
             display: grid;
@@ -81,24 +80,24 @@ function extrairListaFotos($raw_foto) {
 
         .animal-card:hover {
             transform: translateY(-4px);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+            box-shadow: var(--shadow-hover);
         }
 
         .animal-img-wrapper { position: relative; }
-        .animal-img { width: 100%; height: 210px; object-fit: cover; background-color: #eee; display: block; }
+        .animal-img { width: 100%; height: 220px; object-fit: cover; background-color: #eee; display: block; }
         .badge-fotos {
             position: absolute; bottom: 10px; right: 10px;
-            background: rgba(0,0,0,0.68); color: #fff;
-            font-size: 11px; padding: 3px 9px; border-radius: 12px;
+            background: rgba(0,0,0,0.7); color: #fff;
+            font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 12px;
         }
 
-        .animal-body { padding: 18px; display: flex; flex-direction: column; flex: 1; }
-        .animal-title { font-size: 20px; margin-bottom: 8px; }
+        .animal-body { padding: 20px; display: flex; flex-direction: column; flex: 1; }
+        .animal-title { font-size: 21px; font-weight: 800; margin-bottom: 8px; color: var(--text-main); }
         
         .animal-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
         .tag {
-            font-size: 12px; background-color: #e8f5e9; color: var(--secondary);
-            font-weight: 600; padding: 4px 10px; border-radius: 20px;
+            font-size: 12px; background-color: #E8F5E9; color: var(--secondary);
+            font-weight: 700; padding: 4px 10px; border-radius: 20px;
             text-transform: capitalize;
         }
 
@@ -115,7 +114,7 @@ function extrairListaFotos($raw_foto) {
         }
         .modal-content {
             background-color: var(--bg-card); padding: 30px; border-radius: var(--radius);
-            width: 100%; max-width: 420px; position: relative; box-shadow: var(--shadow);
+            width: 100%; max-width: 420px; position: relative; box-shadow: var(--shadow-hover);
         }
         .close-btn { position: absolute; top: 14px; right: 18px; cursor: pointer; font-size: 26px; color: var(--text-muted); line-height: 1; z-index: 10; }
 
@@ -129,7 +128,7 @@ function extrairListaFotos($raw_foto) {
 
         .pet-detail-gallery {
             background: #141414;
-            border-radius: 10px;
+            border-radius: 12px;
             padding: 12px;
             text-align: center;
             margin-bottom: 22px;
@@ -180,10 +179,10 @@ function extrairListaFotos($raw_foto) {
         }
 
         .info-item {
-            background: #f8f9fa;
+            background: var(--bg-body);
             padding: 10px 14px;
-            border-radius: 8px;
-            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
             font-size: 13px;
         }
 
@@ -206,43 +205,11 @@ function extrairListaFotos($raw_foto) {
             font-size: 13px;
             padding: 5px 12px;
             border-radius: 20px;
-            font-weight: 600;
+            font-weight: 700;
         }
         .health-yes { background: #e8f5e9; color: #2e7d32; }
         .health-no  { background: #f1f3f5; color: #868e96; }
         .health-warn { background: #fff3e0; color: #e65100; }
-
-        /* Botão Flutuante */
-        .fab-add-pet {
-            position: fixed;
-            bottom: 28px;
-            right: 28px;
-            background-color: var(--primary, #2e7d32);
-            color: #ffffff;
-            padding: 14px 22px;
-            border-radius: 50px;
-            text-decoration: none;
-            font-weight: 700;
-            font-size: 15px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
-            z-index: 999;
-            transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .fab-add-pet:hover {
-            background-color: var(--secondary, #1b5e20);
-            transform: translateY(-3px) scale(1.03);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
-        }
-
-        .fab-add-pet .fab-icon { font-size: 20px; line-height: 1; }
-
-        @media (max-width: 600px) {
-            .fab-add-pet { bottom: 20px; right: 20px; padding: 12px 18px; font-size: 14px; }
-        }
     </style>
 </head>
 <body>
@@ -262,7 +229,7 @@ function extrairListaFotos($raw_foto) {
                 <?php if ($tipo_usuario === 'adm'): ?>
                     <a href="admin.php" class="btn btn-primary" style="background-color: #c2185b; border-color: #c2185b;">⚙️ Painel ADM</a>
                 <?php endif; ?>
-                <span style="font-size: 14px; font-weight: 600;">Olá, <?= htmlspecialchars(explode(' ', $usuario_logado)[0]) ?></span>
+                <span style="font-size: 14px; font-weight: 700;">Olá, <?= htmlspecialchars(explode(' ', $usuario_logado)[0]) ?></span>
                 <a href="logout.php" class="btn btn-outline" style="color: #d32f2f; border-color: #d32f2f;">Sair</a>
             <?php else: ?>
                 <button class="btn btn-outline" onclick="abrirLogin()">Login</button>
@@ -272,12 +239,35 @@ function extrairListaFotos($raw_foto) {
     </header>
 
     <div class="container">
-        <h1 class="hero-title">Encontre seu novo CÃOpanheiro</h1>
+
+        <!-- Banner Acolhedor -->
+        <div class="hero-banner">
+            <div>
+                <h1>Adote um amigo, mude duas vidas 🐾</h1>
+                <p>Conectamos cães e gatos resgatados por ONGs e protetores independentes a lares cheios de carinho e responsabilidade.</p>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; z-index: 1;">
+                <a href="ongs.php" class="btn" style="background: #FFFFFF; color: var(--primary);">Conhecer ONGs</a>
+                <?php if (!$usuario_logado): ?>
+                    <a href="cadastroPessoas.html" class="btn btn-accent">Quero Ajudar</a>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Filtros Rápidos -->
+        <div class="filter-pills">
+            <a href="index.php" class="filter-pill <?= $busca === '' ? 'active' : '' ?>">🐾 Todos</a>
+            <a href="index.php?busca=cachorro" class="filter-pill <?= strtolower($busca) === 'cachorro' ? 'active' : '' ?>">🐶 Cachorros</a>
+            <a href="index.php?busca=gato" class="filter-pill <?= strtolower($busca) === 'gato' ? 'active' : '' ?>">🐱 Gatos</a>
+            <a href="index.php?busca=pequeno" class="filter-pill <?= strtolower($busca) === 'pequeno' ? 'active' : '' ?>">🦴 Porte Pequeno</a>
+            <a href="index.php?busca=medio" class="filter-pill <?= strtolower($busca) === 'medio' ? 'active' : '' ?>">🐕 Porte Médio</a>
+            <a href="index.php?busca=grande" class="filter-pill <?= strtolower($busca) === 'grande' ? 'active' : '' ?>">🐕‍🦺 Porte Grande</a>
+        </div>
 
         <?php if ($busca !== ''): ?>
             <p style="margin-bottom: 20px; color: var(--text-muted);">
                 Resultados para: <strong>"<?= htmlspecialchars($busca) ?>"</strong> 
-                (<a href="index.php" style="color: var(--primary);">Limpar filtro</a>)
+                (<a href="index.php" style="color: var(--primary); font-weight: 700;">Limpar filtro</a>)
             </p>
         <?php endif; ?>
 
@@ -331,7 +321,7 @@ function extrairListaFotos($raw_foto) {
                                 <?php endif; ?>
                             </div>
                             <p class="animal-desc"><?= nl2br(htmlspecialchars($pet['descricao'])) ?></p>
-                            <button type="button" class="btn btn-primary" style="width: 100%;">
+                            <button type="button" class="btn btn-accent" style="width: 100%;">
                                 Ver Ficha Completa & Fotos
                             </button>
 
@@ -348,11 +338,11 @@ function extrairListaFotos($raw_foto) {
                     </div>
                 <?php endforeach; ?>
             <?php else: ?>
-                <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--bg-card); border-radius: var(--radius);">
+                <div style="grid-column: 1 / -1; text-align: center; padding: 45px; background: var(--bg-card); border-radius: var(--radius); border: 1px solid var(--border-color);">
                     <p style="font-size: 16px; color: var(--text-muted); margin-bottom: 15px;">
                         Nenhum animal disponível encontrado no momento.
                     </p>
-                    <a href="cadastroAnimais.html" class="btn btn-primary">Cadastrar o primeiro pet</a>
+                    <a href="cadastroAnimais.html" class="btn btn-accent">Cadastrar o primeiro pet</a>
                 </div>
             <?php endif; ?>
         </div>
@@ -363,7 +353,6 @@ function extrairListaFotos($raw_foto) {
         <div class="modal-content modal-pet-details">
             <span class="close-btn" onclick="fecharDetalhesPet()">&times;</span>
 
-            <!-- Galeria em Resolução Original -->
             <div class="pet-detail-gallery">
                 <img id="detalhe-foto-principal" src="" alt="Foto em resolução original" class="main-photo">
                 <div id="detalhe-thumbs" class="gallery-thumbs"></div>
@@ -372,9 +361,8 @@ function extrairListaFotos($raw_foto) {
                 </a>
             </div>
 
-            <h2 id="detalhe-nome" style="font-size: 26px; color: var(--primary); margin-bottom: 6px;"></h2>
+            <h2 id="detalhe-nome" style="font-size: 28px; font-weight: 800; color: var(--primary); margin-bottom: 6px;"></h2>
 
-            <!-- Ficha Técnica Completa -->
             <div class="info-grid">
                 <div class="info-item"><strong>Espécie</strong><span id="detalhe-especie"></span></div>
                 <div class="info-item"><strong>Raça</strong><span id="detalhe-raca"></span></div>
@@ -384,21 +372,18 @@ function extrairListaFotos($raw_foto) {
                 <div class="info-item"><strong>Cor Predominante</strong><span id="detalhe-cor"></span></div>
             </div>
 
-            <!-- Condições de Saúde -->
             <h4 style="font-size: 14px; margin-top: 14px; color: var(--text-main);">Condições de Saúde:</h4>
             <div id="detalhe-saude" class="health-badges"></div>
             <div id="detalhe-especial-box" style="display: none; background: #fff3e0; border-left: 4px solid #ef6c00; padding: 10px 14px; border-radius: 6px; font-size: 14px; margin-bottom: 14px;">
                 <strong>Necessidade Especial:</strong> <span id="detalhe-especial-texto"></span>
             </div>
 
-            <!-- História e Temperamento -->
             <h4 style="font-size: 14px; margin-top: 16px; margin-bottom: 6px; color: var(--text-main);">Sobre o Animal (História e Temperamento):</h4>
-            <p id="detalhe-descricao" style="font-size: 14px; color: var(--text-muted); line-height: 1.6; white-space: pre-line; background: #f8f9fa; padding: 14px; border-radius: 8px; margin-bottom: 18px;"></p>
+            <p id="detalhe-descricao" style="font-size: 14px; color: var(--text-muted); line-height: 1.6; white-space: pre-line; background: var(--bg-body); padding: 14px; border-radius: 10px; border: 1px solid var(--border-color); margin-bottom: 18px;"></p>
 
-            <!-- Dados de Adoção / Responsável -->
-            <div style="background: #e8f5e9; padding: 16px; border-radius: 8px; font-size: 14px; line-height: 1.8;">
+            <div style="background: #E8F5E9; padding: 16px; border-radius: 10px; font-size: 14px; line-height: 1.8;">
                 <h4 style="margin-bottom: 6px; color: var(--secondary);">Quero Adotar — Contato do Responsável 🐾</h4>
-                <p><strong>Responsável / ONG:</strong> <span id="detalhe-responsavel"></span> <a id="detalhe-link-ong" href="#" style="display: none; margin-left: 8px; color: var(--primary); font-weight: 600; text-decoration: underline;">(Ver página da ONG)</a></p>
+                <p><strong>Responsável / ONG:</strong> <span id="detalhe-responsavel"></span> <a id="detalhe-link-ong" href="#" style="display: none; margin-left: 8px; color: var(--primary); font-weight: 700; text-decoration: underline;">(Ver página da ONG)</a></p>
                 <p><strong>Telefone / WhatsApp:</strong> <span id="detalhe-telefone"></span></p>
                 <p><strong>E-mail:</strong> <span id="detalhe-email"></span></p>
             </div>
@@ -409,7 +394,7 @@ function extrairListaFotos($raw_foto) {
     <div id="modalLogin" class="modal">
         <div class="modal-content">
             <span class="close-btn" onclick="fecharLogin()">&times;</span>
-            <h3 style="margin-bottom: 20px; text-align: center;">Entrar no Sistema</h3>
+            <h3 style="margin-bottom: 20px; text-align: center; font-weight: 800;">Entrar no Sistema</h3>
 
             <form action="login.php" method="POST">
                 <div class="form-group">
@@ -424,17 +409,23 @@ function extrairListaFotos($raw_foto) {
             </form>
 
             <div style="text-align: center; margin-top: 15px;">
-                <p style="font-size: 13px; color: var(--text-muted);">Ainda não tem conta? <a href="cadastroPessoas.html" style="color: var(--secondary); text-decoration: underline;">Cadastre-se aqui</a></p>
+                <p style="font-size: 13px; color: var(--text-muted);">Ainda não tem conta? <a href="cadastroPessoas.html" style="color: var(--secondary); font-weight: 700; text-decoration: underline;">Cadastre-se aqui</a></p>
             </div>
         </div>
     </div>
 
+    <!-- Botão Flutuante (Aparece apenas quando está logado) -->
     <?php if ($usuario_logado): ?>
         <a href="cadastroAnimais.html" class="fab-add-pet" title="Cadastrar novo animal para adoção">
             <span class="fab-icon">+</span>
             <span>Adicionar Pet</span>
         </a>
     <?php endif; ?>
+
+    <footer>
+        <p><strong>🐾 Fome de Afeto</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
+        <p style="margin-top: 4px; font-size: 12px;">Adotar é um ato de amor e responsabilidade.</p>
+    </footer>
 
     <script>
         const mapTextos = {
@@ -454,7 +445,6 @@ function extrairListaFotos($raw_foto) {
             document.getElementById('detalhe-cor').textContent = pet.cor;
             document.getElementById('detalhe-descricao').textContent = pet.descricao;
 
-            // Saúde
             const saudeContainer = document.getElementById('detalhe-saude');
             saudeContainer.innerHTML = `
                 <span class="health-pill ${pet.castrado ? 'health-yes' : 'health-no'}">${pet.castrado ? '✔ Castrado(a)' : '✖ Não castrado(a)'}</span>
@@ -471,7 +461,6 @@ function extrairListaFotos($raw_foto) {
                 boxEspecial.style.display = 'none';
             }
 
-            // Responsável
             document.getElementById('detalhe-responsavel').textContent = pet.responsavel;
             document.getElementById('detalhe-telefone').textContent = pet.telefone;
             document.getElementById('detalhe-email').textContent = pet.email;
@@ -484,7 +473,6 @@ function extrairListaFotos($raw_foto) {
                 linkOng.style.display = 'none';
             }
 
-            // Galeria de Fotos em Resolução Original
             const mainPhoto = document.getElementById('detalhe-foto-principal');
             const thumbsContainer = document.getElementById('detalhe-thumbs');
             const linkNovaAba = document.getElementById('detalhe-abrir-aba');
@@ -514,10 +502,7 @@ function extrairListaFotos($raw_foto) {
             document.getElementById('modalDetalhesPet').style.display = 'flex';
         }
 
-        function fecharDetalhesPet() {
-            document.getElementById('modalDetalhesPet').style.display = 'none';
-        }
-
+        function fecharDetalhesPet() { document.getElementById('modalDetalhesPet').style.display = 'none'; }
         function abrirLogin() { document.getElementById('modalLogin').style.display = 'flex'; }
         function fecharLogin() { document.getElementById('modalLogin').style.display = 'none'; }
 

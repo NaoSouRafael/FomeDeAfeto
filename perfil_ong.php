@@ -46,12 +46,12 @@ function extrairListaFotos($raw_foto) {
     <title><?= htmlspecialchars($ong['nome']) ?> - Fome de Afeto</title>
     <link rel="stylesheet" href="css/global.css">
     <style>
-        .container { max-width: 1100px; margin: 35px auto; padding: 0 20px; }
+        .container { max-width: 1120px; width: 100%; margin: 32px auto; padding: 0 20px; }
 
         .ong-profile-header {
-            background-color: var(--bg-card, #fff);
-            border: 1px solid var(--border-color, #e0e0e0);
-            border-radius: var(--radius, 12px);
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
             box-shadow: var(--shadow);
             padding: 28px;
             display: flex;
@@ -63,29 +63,29 @@ function extrairListaFotos($raw_foto) {
         .ong-profile-logo {
             width: 160px;
             height: 160px;
-            border-radius: 12px;
+            border-radius: 14px;
             object-fit: cover;
-            border: 2px solid var(--border-color, #e0e0e0);
+            border: 2px solid var(--border-color);
             background: #f5f5f5;
             flex-shrink: 0;
         }
 
         .ong-profile-info { flex: 1; }
-        .ong-profile-info h1 { font-size: 28px; margin-bottom: 8px; color: var(--text-main); }
+        .ong-profile-info h1 { font-size: 28px; font-weight: 800; margin-bottom: 8px; color: var(--text-main); }
 
         .ong-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
         .tag {
-            font-size: 12px; background-color: #e8f5e9; color: var(--secondary, #2e7d32);
-            font-weight: 600; padding: 4px 12px; border-radius: 20px;
+            font-size: 12px; background-color: #E8F5E9; color: var(--secondary);
+            font-weight: 700; padding: 4px 12px; border-radius: 20px;
             text-transform: capitalize;
         }
         .tag-processo { background-color: #fff3e0; color: #ef6c00; }
 
         .ong-contact-box {
-            background: #f8f9fa;
+            background: var(--bg-body);
             padding: 14px 18px;
-            border-radius: 8px;
-            border: 1px solid #e9ecef;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
             gap: 10px;
@@ -94,9 +94,10 @@ function extrairListaFotos($raw_foto) {
 
         .section-heading {
             font-size: 22px;
+            font-weight: 800;
             margin-bottom: 20px;
             color: var(--text-main);
-            border-bottom: 2px solid var(--border-color, #e0e0e0);
+            border-bottom: 2px solid var(--border-color);
             padding-bottom: 8px;
         }
 
@@ -120,19 +121,19 @@ function extrairListaFotos($raw_foto) {
 
         .animal-card:hover {
             transform: translateY(-4px);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+            box-shadow: var(--shadow-hover);
         }
 
         .animal-img-wrapper { position: relative; }
-        .animal-img { width: 100%; height: 210px; object-fit: cover; background-color: #eee; display: block; }
+        .animal-img { width: 100%; height: 220px; object-fit: cover; background-color: #eee; display: block; }
         .badge-fotos {
             position: absolute; bottom: 10px; right: 10px;
-            background: rgba(0,0,0,0.68); color: #fff;
-            font-size: 11px; padding: 3px 9px; border-radius: 12px;
+            background: rgba(0,0,0,0.7); color: #fff;
+            font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 12px;
         }
 
-        .animal-body { padding: 18px; display: flex; flex-direction: column; flex: 1; }
-        .animal-title { font-size: 20px; margin-bottom: 8px; }
+        .animal-body { padding: 20px; display: flex; flex-direction: column; flex: 1; }
+        .animal-title { font-size: 21px; font-weight: 800; margin-bottom: 8px; }
         .animal-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
         .animal-desc {
             font-size: 14px; color: var(--text-muted); margin-bottom: 18px; flex: 1;
@@ -148,13 +149,13 @@ function extrairListaFotos($raw_foto) {
         .modal-content {
             background-color: var(--bg-card); padding: 26px; border-radius: var(--radius);
             width: 100%; max-width: 860px; max-height: 92vh; overflow-y: auto;
-            position: relative; box-shadow: var(--shadow);
+            position: relative; box-shadow: var(--shadow-hover);
         }
         .close-btn { position: absolute; top: 14px; right: 18px; cursor: pointer; font-size: 26px; color: var(--text-muted); line-height: 1; z-index: 10; }
 
         .pet-detail-gallery {
             background: #141414;
-            border-radius: 10px;
+            border-radius: 12px;
             padding: 12px;
             text-align: center;
             margin-bottom: 22px;
@@ -188,8 +189,8 @@ function extrairListaFotos($raw_foto) {
             margin: 16px 0;
         }
         .info-item {
-            background: #f8f9fa; padding: 10px 14px; border-radius: 8px;
-            border: 1px solid #e9ecef; font-size: 13px;
+            background: var(--bg-body); padding: 10px 14px; border-radius: 10px;
+            border: 1px solid var(--border-color); font-size: 13px;
         }
         .info-item strong {
             display: block; color: var(--text-muted); font-size: 11px;
@@ -197,7 +198,7 @@ function extrairListaFotos($raw_foto) {
         }
 
         .health-badges { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
-        .health-pill { font-size: 13px; padding: 5px 12px; border-radius: 20px; font-weight: 600; }
+        .health-pill { font-size: 13px; padding: 5px 12px; border-radius: 20px; font-weight: 700; }
         .health-yes { background: #e8f5e9; color: #2e7d32; }
         .health-no  { background: #f1f3f5; color: #868e96; }
         .health-warn { background: #fff3e0; color: #e65100; }
@@ -235,7 +236,7 @@ function extrairListaFotos($raw_foto) {
                 <div class="ong-contact-box">
                     <div>
                         <strong>💚 Chave PIX para Doação:</strong><br>
-                        <span style="color: #2e7d32; font-weight: 700;">
+                        <span style="color: #2e7d32; font-weight: 800;">
                             <?= !empty($ong['chave_pix']) ? htmlspecialchars($ong['chave_pix']) : 'Não informada' ?>
                         </span>
                     </div>
@@ -250,7 +251,7 @@ function extrairListaFotos($raw_foto) {
                     <?php if (!empty($ong['redes_sociais'])): ?>
                         <div>
                             <strong>🌐 Redes Sociais:</strong><br>
-                            <a href="<?= htmlspecialchars($ong['redes_sociais']) ?>" target="_blank" style="color: var(--primary); text-decoration: underline;">Acessar página</a>
+                            <a href="<?= htmlspecialchars($ong['redes_sociais']) ?>" target="_blank" style="color: var(--primary); font-weight: 700; text-decoration: underline;">Acessar página</a>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -309,7 +310,7 @@ function extrairListaFotos($raw_foto) {
                                 <?php endif; ?>
                             </div>
                             <p class="animal-desc"><?= nl2br(htmlspecialchars($pet['descricao'])) ?></p>
-                            <button type="button" class="btn btn-primary" style="width: 100%;">
+                            <button type="button" class="btn btn-accent" style="width: 100%;">
                                 Ver Ficha Completa & Fotos
                             </button>
 
@@ -346,7 +347,7 @@ function extrairListaFotos($raw_foto) {
                 </a>
             </div>
 
-            <h2 id="detalhe-nome" style="font-size: 26px; color: var(--primary); margin-bottom: 6px;"></h2>
+            <h2 id="detalhe-nome" style="font-size: 28px; font-weight: 800; color: var(--primary); margin-bottom: 6px;"></h2>
 
             <div class="info-grid">
                 <div class="info-item"><strong>Espécie</strong><span id="detalhe-especie"></span></div>
@@ -364,9 +365,9 @@ function extrairListaFotos($raw_foto) {
             </div>
 
             <h4 style="font-size: 14px; margin-top: 16px; margin-bottom: 6px; color: var(--text-main);">Sobre o Animal (História e Temperamento):</h4>
-            <p id="detalhe-descricao" style="font-size: 14px; color: var(--text-muted); line-height: 1.6; white-space: pre-line; background: #f8f9fa; padding: 14px; border-radius: 8px; margin-bottom: 18px;"></p>
+            <p id="detalhe-descricao" style="font-size: 14px; color: var(--text-muted); line-height: 1.6; white-space: pre-line; background: var(--bg-body); padding: 14px; border-radius: 10px; border: 1px solid var(--border-color); margin-bottom: 18px;"></p>
 
-            <div style="background: #e8f5e9; padding: 16px; border-radius: 8px; font-size: 14px; line-height: 1.8;">
+            <div style="background: #E8F5E9; padding: 16px; border-radius: 10px; font-size: 14px; line-height: 1.8;">
                 <h4 style="margin-bottom: 6px; color: var(--secondary);">Quero Adotar — Contato da ONG 🐾</h4>
                 <p><strong>ONG Responsável:</strong> <span id="detalhe-responsavel"></span></p>
                 <p><strong>Telefone / WhatsApp:</strong> <span id="detalhe-telefone"></span></p>
@@ -374,6 +375,18 @@ function extrairListaFotos($raw_foto) {
             </div>
         </div>
     </div>
+
+    <?php if ($usuario_logado): ?>
+        <a href="cadastroAnimais.html" class="fab-add-pet" title="Cadastrar novo animal para adoção">
+            <span class="fab-icon">+</span>
+            <span>Adicionar Pet</span>
+        </a>
+    <?php endif; ?>
+
+    <footer>
+        <p><strong>🐾 Fome de Afeto</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
+        <p style="margin-top: 4px; font-size: 12px;">Adotar é um ato de amor e responsabilidade.</p>
+    </footer>
 
     <script>
         const mapTextos = {
@@ -442,9 +455,7 @@ function extrairListaFotos($raw_foto) {
             document.getElementById('modalDetalhesPet').style.display = 'flex';
         }
 
-        function fecharDetalhesPet() {
-            document.getElementById('modalDetalhesPet').style.display = 'none';
-        }
+        function fecharDetalhesPet() { document.getElementById('modalDetalhesPet').style.display = 'none'; }
 
         window.onclick = function(event) {
             if (event.target === document.getElementById('modalDetalhesPet')) fecharDetalhesPet();

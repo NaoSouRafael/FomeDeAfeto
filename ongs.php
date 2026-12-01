@@ -8,7 +8,7 @@ $ongs_banco = [];
 try {
     if ($busca !== '') {
         $sql = "SELECT u.id, u.nome, u.email, u.telefone, u.cnpj, u.chave_pix, u.redes_sociais, u.foto_url,
-                       (SELECT COUNT(*) FROM animais a WHERE a.cadastrado_por = u.id AND a.status = 'disponivel') AS total_pets
+                       (SELECT COUNT(*) FROM animais a WHERE a.cadastrado_por = u.id AND a.status != 'adotado') AS total_pets
                 FROM usuarios u
                 WHERE u.tipo = 'ong' AND (u.nome LIKE :busca OR u.cnpj LIKE :busca)
                 ORDER BY u.criado_em DESC";
@@ -16,7 +16,7 @@ try {
         $stmt->execute([':busca' => "%$busca%"]);
     } else {
         $sql = "SELECT u.id, u.nome, u.email, u.telefone, u.cnpj, u.chave_pix, u.redes_sociais, u.foto_url,
-                       (SELECT COUNT(*) FROM animais a WHERE a.cadastrado_por = u.id AND a.status = 'disponivel') AS total_pets
+                       (SELECT COUNT(*) FROM animais a WHERE a.cadastrado_por = u.id AND a.status != 'adotado') AS total_pets
                 FROM usuarios u
                 WHERE u.tipo = 'ong'
                 ORDER BY u.criado_em DESC";
@@ -40,13 +40,12 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
 
     <style>
         .search-box { display: flex; flex: 1; max-width: 420px; margin: 0 15px; }
-        .search-box input { border-radius: var(--radius) 0 0 var(--radius); }
-        .search-box button { border-radius: 0 var(--radius) var(--radius) 0; }
+        .search-box input { border-radius: 10px 0 0 10px; }
+        .search-box button { border-radius: 0 10px 10px 0; }
 
-        .auth-buttons { display: flex; gap: 10px; align-items: center; }
+        .auth-buttons { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
-        .container { max-width: 1100px; margin: 40px auto; padding: 0 20px; }
-        .hero-title { text-align: center; margin-bottom: 30px; font-size: 28px; color: var(--text-main); }
+        .container { max-width: 1120px; width: 100%; margin: 32px auto; padding: 0 20px; }
 
         .ongs-grid {
             display: grid;
@@ -62,22 +61,27 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
             border: 1px solid var(--border-color);
             display: flex;
             flex-direction: row;
-            transition: transform 0.2s;
+            transition: transform 0.2s, box-shadow 0.2s;
             min-height: 220px;
         }
 
-        .ong-card:hover { transform: translateY(-3px); }
+        .ong-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+        }
 
         .ong-img { 
-            width: 180px; 
-            min-width: 180px;
-            height: 220px; 
+            width: 190px; 
+            min-width: 190px;
+            height: 100%;
+            min-height: 220px;
             object-fit: cover; 
             background-color: #eee; 
+            display: block;
         }
 
         .ong-body { 
-            padding: 20px; 
+            padding: 22px; 
             display: flex; 
             flex-direction: column; 
             flex: 1; 
@@ -92,7 +96,7 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
 
         .ong-title { 
             font-size: 22px; 
-            font-weight: 700;
+            font-weight: 800;
             color: var(--text-main);
             margin: 0;
             line-height: 1.2;
@@ -101,9 +105,9 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
         .ong-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
         .tag {
             font-size: 11px; 
-            background-color: #e8f5e9; 
+            background-color: #E8F5E9; 
             color: var(--secondary);
-            font-weight: 600; 
+            font-weight: 700; 
             padding: 4px 10px; 
             border-radius: 20px;
         }
@@ -124,58 +128,19 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
         @media (max-width: 580px) {
             .ongs-grid { grid-template-columns: 1fr; }
             .ong-card { flex-direction: column; }
-            .ong-img { width: 100%; height: 180px; }
+            .ong-img { width: 100%; height: 190px; }
         }
 
         .modal {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center;
-            z-index: 1000;
+            background-color: rgba(0,0,0,0.65); justify-content: center; align-items: center;
+            z-index: 1000; padding: 16px;
         }
         .modal-content {
             background-color: var(--bg-card); padding: 30px; border-radius: var(--radius);
-            width: 90%; max-width: 420px; position: relative; box-shadow: var(--shadow);
+            width: 100%; max-width: 420px; position: relative; box-shadow: var(--shadow-hover);
         }
-        .close-btn { position: absolute; top: 15px; right: 20px; cursor: pointer; font-size: 22px; color: var(--text-muted); }
-
-        .fab-add-pet {
-            position: fixed;
-            bottom: 28px;
-            right: 28px;
-            background-color: var(--primary, #2e7d32);
-            color: #ffffff;
-            padding: 14px 22px;
-            border-radius: 50px;
-            text-decoration: none;
-            font-weight: 700;
-            font-size: 15px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
-            z-index: 999;
-            transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .fab-add-pet:hover {
-            background-color: var(--secondary, #1b5e20);
-            transform: translateY(-3px) scale(1.03);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
-        }
-
-        .fab-add-pet .fab-icon {
-            font-size: 20px;
-            line-height: 1;
-        }
-
-        @media (max-width: 600px) {
-            .fab-add-pet {
-                bottom: 20px;
-                right: 20px;
-                padding: 12px 18px;
-                font-size: 14px;
-            }
-        }
+        .close-btn { position: absolute; top: 14px; right: 18px; cursor: pointer; font-size: 26px; color: var(--text-muted); line-height: 1; }
     </style>
 </head>
 <body>
@@ -195,7 +160,7 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
                 <?php if ($tipo_usuario === 'adm'): ?>
                     <a href="admin.php" class="btn btn-primary" style="background-color: #c2185b; border-color: #c2185b;">⚙️ Painel ADM</a>
                 <?php endif; ?>
-                <span style="font-size: 14px; font-weight: 600;">Olá, <?= htmlspecialchars(explode(' ', $usuario_logado)[0]) ?></span>
+                <span style="font-size: 14px; font-weight: 700;">Olá, <?= htmlspecialchars(explode(' ', $usuario_logado)[0]) ?></span>
                 <a href="logout.php" class="btn btn-outline" style="color: #d32f2f; border-color: #d32f2f;">Sair</a>
             <?php else: ?>
                 <button class="btn btn-outline" onclick="abrirLogin()">Login</button>
@@ -205,12 +170,24 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
     </header>
 
     <div class="container">
-        <h1 class="hero-title">ONGs de Adoção e Proteção Animal</h1>
+
+        <!-- Banner das ONGs -->
+        <div class="hero-banner">
+            <div>
+                <h1>ONGs & Protetores Parceiros 🏠</h1>
+                <p>Conheça as instituições que resgatam, cuidam e preparam animais para uma nova chance. Apoie com doações ou adote!</p>
+            </div>
+            <?php if (!$usuario_logado): ?>
+                <div style="z-index: 1;">
+                    <a href="cadastroPessoas.html" class="btn btn-accent">Cadastrar Minha ONG</a>
+                </div>
+            <?php endif; ?>
+        </div>
 
         <?php if ($busca !== ''): ?>
             <p style="margin-bottom: 20px; color: var(--text-muted);">
                 Resultados para: <strong>"<?= htmlspecialchars($busca) ?>"</strong> 
-                (<a href="ongs.php" style="color: var(--primary);">Limpar filtro</a>)
+                (<a href="ongs.php" style="color: var(--primary); font-weight: 700;">Limpar filtro</a>)
             </p>
         <?php endif; ?>
 
@@ -241,7 +218,7 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
                             <div class="ong-actions">
                                 <button 
                                     type="button" 
-                                    class="btn btn-primary" 
+                                    class="btn btn-accent" 
                                     style="flex: 1; text-align: center;"
                                     onclick="abrirDoacao(
                                         '<?= htmlspecialchars(addslashes($ong['nome'])) ?>',
@@ -258,11 +235,11 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
                     </div>
                 <?php endforeach; ?>
             <?php else: ?>
-                <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--bg-card); border-radius: var(--radius); border: 1px solid var(--border-color);">
+                <div style="grid-column: 1 / -1; text-align: center; padding: 45px; background: var(--bg-card); border-radius: var(--radius); border: 1px solid var(--border-color);">
                     <p style="font-size: 16px; color: var(--text-muted); margin-bottom: 15px;">
                         Nenhuma ONG parceira encontrada no momento.
                     </p>
-                    <a href="cadastroPessoas.html" class="btn btn-primary">Cadastrar uma ONG</a>
+                    <a href="cadastroPessoas.html" class="btn btn-accent">Cadastrar uma ONG</a>
                 </div>
             <?php endif; ?>
         </div>
@@ -272,7 +249,7 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
     <div id="modalLogin" class="modal">
         <div class="modal-content">
             <span class="close-btn" onclick="fecharLogin()">&times;</span>
-            <h3 style="margin-bottom: 20px; text-align: center;">Entrar no Sistema</h3>
+            <h3 style="margin-bottom: 20px; text-align: center; font-weight: 800;">Entrar no Sistema</h3>
 
             <form action="login.php" method="POST">
                 <div class="form-group">
@@ -287,7 +264,7 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
             </form>
 
             <div style="text-align: center; margin-top: 15px;">
-                <p style="font-size: 13px; color: var(--text-muted);">Ainda não tem conta? <a href="cadastroPessoas.html" style="color: var(--secondary); text-decoration: underline;">Cadastre-se aqui</a></p>
+                <p style="font-size: 13px; color: var(--text-muted);">Ainda não tem conta? <a href="cadastroPessoas.html" style="color: var(--secondary); font-weight: 700; text-decoration: underline;">Cadastre-se aqui</a></p>
             </div>
         </div>
     </div>
@@ -296,15 +273,15 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
     <div id="modalDoacao" class="modal">
         <div class="modal-content">
             <span class="close-btn" onclick="fecharDoacao()">&times;</span>
-            <h3 style="margin-bottom: 12px; color: var(--primary);">Apoiar <span id="doacao-ong-nome"></span> 💚</h3>
+            <h3 style="margin-bottom: 12px; color: var(--primary); font-weight: 800;">Apoiar <span id="doacao-ong-nome"></span> 💚</h3>
             <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 15px;">
                 Sua contribuição ajuda na compra de ração, vacinas e tratamentos veterinários:
             </p>
-            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; font-size: 14px; line-height: 1.8;">
-                <p><strong>Chave PIX:</strong> <span id="doacao-pix" style="color: #2e7d32; font-weight: bold;"></span></p>
+            <div style="background: var(--bg-body); padding: 15px; border-radius: 10px; border: 1px solid var(--border-color); font-size: 14px; line-height: 1.8;">
+                <p><strong>Chave PIX:</strong> <span id="doacao-pix" style="color: #2e7d32; font-weight: 800;"></span></p>
                 <p><strong>Telefone / WhatsApp:</strong> <span id="doacao-telefone"></span></p>
                 <p><strong>E-mail:</strong> <span id="doacao-email"></span></p>
-                <p id="linha-redes" style="display: none;"><strong>Redes Sociais:</strong> <a id="doacao-redes" href="#" target="_blank" style="color: var(--primary);">Acessar perfil</a></p>
+                <p id="linha-redes" style="display: none;"><strong>Redes Sociais:</strong> <a id="doacao-redes" href="#" target="_blank" style="color: var(--primary); font-weight: 700;">Acessar perfil</a></p>
             </div>
         </div>
     </div>
@@ -316,6 +293,11 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
             <span>Adicionar Pet</span>
         </a>
     <?php endif; ?>
+
+    <footer>
+        <p><strong>🐾 Fome de Afeto</strong> — Plataforma de Adoção Responsável e Apoio às ONGs</p>
+        <p style="margin-top: 4px; font-size: 12px;">Adotar é um ato de amor e responsabilidade.</p>
+    </footer>
 
     <script>
         function abrirLogin() { document.getElementById('modalLogin').style.display = 'flex'; }
@@ -344,14 +326,6 @@ $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
             if (event.target === document.getElementById('modalLogin')) fecharLogin();
             if (event.target === document.getElementById('modalDoacao')) fecharDoacao();
         };
-
-        document.querySelectorAll('input').forEach(input => {
-            input.addEventListener('invalid', function() {
-                if (this.validity.valueMissing) this.setCustomValidity('Por favor, preencha este campo.');
-                if (this.validity.typeMismatch && this.type === 'email') this.setCustomValidity('Por favor, informe um e-mail válido.');
-            });
-            input.addEventListener('input', function() { this.setCustomValidity(''); });
-        });
     </script>
 </body>
 </html>

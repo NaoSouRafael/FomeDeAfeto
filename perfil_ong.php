@@ -22,8 +22,10 @@ $stmtPets = $pdo->prepare("SELECT * FROM animais WHERE cadastrado_por = :id AND 
 $stmtPets->execute([':id' => $ong_id]);
 $animais_ong = $stmtPets->fetchAll();
 
+$usuario_id     = isset($_SESSION['usuario_id']) ? (int)$_SESSION['usuario_id'] : 0;
 $usuario_logado = $_SESSION['usuario_nome'] ?? null;
 $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
+$eh_dona_ong    = ($usuario_id > 0 && $usuario_id === $ong_id);
 $logo_ong       = !empty($ong['foto_url']) ? $ong['foto_url'] : 'fotos/PatasResgatadas.png';
 
 function extrairListaFotos($raw_foto) {
@@ -314,12 +316,12 @@ function extrairListaFotos($raw_foto) {
                                 Ver Ficha Completa & Fotos
                             </button>
 
-                            <?php if ($tipo_usuario === 'adm'): ?>
-                                <form action="admin.php" method="POST" onclick="event.stopPropagation();" onsubmit="return confirm('Excluir este animal permanentemente?');" style="margin-top: 8px;">
-                                    <input type="hidden" name="acao" value="excluir_animal">
+                            <?php if ($eh_dona_ong || $tipo_usuario === 'adm'): ?>
+                                <form action="excluir_animal.php" method="POST" onclick="event.stopPropagation();" onsubmit="return confirm('Tem certeza que deseja excluir esta postagem permanentemente?');" style="margin-top: 8px;">
                                     <input type="hidden" name="animal_id" value="<?= $pet['id'] ?>">
+                                    <input type="hidden" name="origem" value="perfil_ong.php?id=<?= $ong_id ?>">
                                     <button type="submit" class="btn btn-outline" style="width: 100%; color: #d32f2f; border-color: #d32f2f; font-size: 13px;">
-                                        🗑️ Remover Pet (ADM)
+                                        <?= $eh_dona_ong ? '🗑️ Excluir Minha Postagem' : '🗑️ Remover Pet (ADM)' ?>
                                     </button>
                                 </form>
                             <?php endif; ?>

@@ -28,6 +28,7 @@ try {
     $erro_banco = "Erro ao carregar animais: " . $e->getMessage();
 }
 
+$usuario_id     = isset($_SESSION['usuario_id']) ? (int)$_SESSION['usuario_id'] : 0;
 $usuario_logado = $_SESSION['usuario_nome'] ?? null;
 $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
 
@@ -277,6 +278,7 @@ function extrairListaFotos($raw_foto) {
                     <?php 
                         $lista_fotos = extrairListaFotos($pet['foto_url'] ?? '');
                         $foto_principal = $lista_fotos[0];
+                        $eh_dono = ($usuario_id > 0 && (int)($pet['cadastrado_por'] ?? 0) === $usuario_id);
 
                         $dados_pet_json = htmlspecialchars(json_encode([
                             'id'                     => $pet['id'],
@@ -325,12 +327,12 @@ function extrairListaFotos($raw_foto) {
                                 Ver Ficha Completa & Fotos
                             </button>
 
-                            <?php if ($tipo_usuario === 'adm'): ?>
-                                <form action="admin.php" method="POST" onclick="event.stopPropagation();" onsubmit="return confirm('Excluir este animal permanentemente?');" style="margin-top: 8px;">
-                                    <input type="hidden" name="acao" value="excluir_animal">
+                            <?php if ($eh_dono || $tipo_usuario === 'adm'): ?>
+                                <form action="excluir_animal.php" method="POST" onclick="event.stopPropagation();" onsubmit="return confirm('Tem certeza que deseja excluir esta postagem permanentemente?');" style="margin-top: 8px;">
                                     <input type="hidden" name="animal_id" value="<?= $pet['id'] ?>">
+                                    <input type="hidden" name="origem" value="index.php">
                                     <button type="submit" class="btn btn-outline" style="width: 100%; color: #d32f2f; border-color: #d32f2f; font-size: 13px;">
-                                        🗑️ Remover Pet (ADM)
+                                        <?= $eh_dono ? '🗑️ Excluir Minha Postagem' : '🗑️ Remover Pet (ADM)' ?>
                                     </button>
                                 </form>
                             <?php endif; ?>

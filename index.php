@@ -32,17 +32,7 @@ $usuario_id     = isset($_SESSION['usuario_id']) ? (int)$_SESSION['usuario_id'] 
 $usuario_logado = $_SESSION['usuario_nome'] ?? null;
 $tipo_usuario   = $_SESSION['usuario_tipo'] ?? null;
 
-function extrairListaFotos($raw_foto) {
-    if (empty($raw_foto)) return ['fotos/bolt.jpg'];
-    if (strpos($raw_foto, '|') !== false) {
-        return array_filter(explode('|', $raw_foto));
-    }
-    if (strpos($raw_foto, 'data:image') === 0) {
-        return [$raw_foto];
-    }
-    $lista = array_filter(explode(',', $raw_foto));
-    return !empty($lista) ? $lista : ['fotos/bolt.jpg'];
-}
+ 
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -50,6 +40,7 @@ function extrairListaFotos($raw_foto) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Patas Conectadas</title>
+    <link rel="icon" type="image/png" href="fotos/logoSite.png">
     <link rel="stylesheet" href="css/global.css">
 
     <style>
